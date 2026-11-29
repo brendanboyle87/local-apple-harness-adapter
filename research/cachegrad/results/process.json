@@ -1,0 +1,65 @@
+{
+  "lfm3-bf16-native": {
+    "whole_process_seconds": 1.26,
+    "maximum_resident_set_size_bytes": 3999744000,
+    "peak_memory_footprint_bytes": 3991260616,
+    "process_swaps": 0,
+    "status": "expected native cached VJP failure"
+  },
+  "lfm3-bf16-patched": {
+    "whole_process_seconds": 5.31,
+    "maximum_resident_set_size_bytes": 4003725312,
+    "peak_memory_footprint_bytes": 4212428328,
+    "process_swaps": 0,
+    "status": "completed"
+  },
+  "lfm3-bf16": {
+    "whole_process_seconds": 5.6,
+    "maximum_resident_set_size_bytes": 3999612928,
+    "peak_memory_footprint_bytes": 4217425472,
+    "process_swaps": 0,
+    "status": "completed"
+  },
+  "lfm3-fp32-patched": {
+    "whole_process_seconds": 7.78,
+    "maximum_resident_set_size_bytes": 3999629312,
+    "peak_memory_footprint_bytes": 10763341208,
+    "process_swaps": 0,
+    "status": "completed"
+  },
+  "lfm3-int4-patched": {
+    "whole_process_seconds": 3.45,
+    "maximum_resident_set_size_bytes": 3999989760,
+    "peak_memory_footprint_bytes": 4793175808,
+    "process_swaps": 0,
+    "status": "completed"
+  },
+  "lfm3-profile-native-dense": {
+    "whole_process_seconds": 30.54,
+    "maximum_resident_set_size_bytes": 4000710656,
+    "peak_memory_footprint_bytes": 7189794344,
+    "process_swaps": 0,
+    "status": "completed"
+  },
+  "lfm3-profile": {
+    "whole_process_seconds": 122.8,
+    "maximum_resident_set_size_bytes": 4008050688,
+    "peak_memory_footprint_bytes": 7518047976,
+    "process_swaps": 0,
+    "status": "completed"
+  },
+  "tiny-fused": {
+    "whole_process_seconds": 2.09,
+    "maximum_resident_set_size_bytes": 167739392,
+    "peak_memory_footprint_bytes": 622805904,
+    "process_swaps": 0,
+    "status": "completed"
+  },
+  "tiny": {
+    "whole_process_seconds": 1.99,
+    "maximum_resident_set_size_bytes": 128843776,
+    "peak_memory_footprint_bytes": 1250198416,
+    "process_swaps": 0,
+    "status": "completed"
+  }
+}

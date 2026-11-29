@@ -1,0 +1,37 @@
+{
+  "split-adjoint": {
+    "whole_process_seconds": 5.04,
+    "maximum_resident_set_size_bytes": 4000645120,
+    "peak_memory_footprint_bytes": 4213526080,
+    "process_swaps": 0,
+    "status": "gradient parity failed"
+  },
+  "grouped-vjp": {
+    "whole_process_seconds": 4.97,
+    "maximum_resident_set_size_bytes": 4004085760,
+    "peak_memory_footprint_bytes": 4280749632,
+    "process_swaps": 0,
+    "status": "gradient parity failed"
+  },
+  "short": {
+    "whole_process_seconds": 4.99,
+    "maximum_resident_set_size_bytes": 4004265984,
+    "peak_memory_footprint_bytes": 4217245224,
+    "process_swaps": 0,
+    "status": "completed"
+  },
+  "profile": {
+    "whole_process_seconds": 80.0,
+    "maximum_resident_set_size_bytes": 3999858688,
+    "peak_memory_footprint_bytes": 7510740568,
+    "process_swaps": 0,
+    "status": "completed"
+  },
+  "native-dense": {
+    "whole_process_seconds": 10.92,
+    "maximum_resident_set_size_bytes": 3999793152,
+    "peak_memory_footprint_bytes": 7178980832,
+    "process_swaps": 0,
+    "status": "completed"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "mlx": "0.32.4",
+  "chunk": 256,
+  "layers": 4,
+  "kv_heads": 8,
+  "head_dim": 64,
+  "dtype": "bf16",
+  "runs": [
+    {
+      "tokens": 1024,
+      "retained_boundaries_plus_final": 1,
+      "final_kv_payload_bytes": 8388608,
+      "saved_checkpoint_payload_bytes": 0,
+      "active_delta_bytes": 17301522,
+      "peak_delta_bytes": 17301522
+    },
+    {
+      "tokens": 1024,
+      "retained_boundaries_plus_final": 4,
+      "final_kv_payload_bytes": 8388608,
+      "saved_checkpoint_payload_bytes": 12582912,
+      "active_delta_bytes": 22020114,
+      "peak_delta_bytes": 22020114
+    },
+    {
+      "tokens": 2048,
+      "retained_boundaries_plus_final": 1,
+      "final_kv_payload_bytes": 16777216,
+      "saved_checkpoint_payload_bytes": 0,
+      "active_delta_bytes": 34078738,
+      "peak_delta_bytes": 34078738
+    },
+    {
+      "tokens": 2048,
+      "retained_boundaries_plus_final": 4,
+      "final_kv_payload_bytes": 16777216,
+      "saved_checkpoint_payload_bytes": 25165824,
+      "active_delta_bytes": 59244562,
+      "peak_delta_bytes": 59244562
+    },
+    {
+      "tokens": 4096,
+      "retained_boundaries_plus_final": 1,
+      "final_kv_payload_bytes": 33554432,
+      "saved_checkpoint_payload_bytes": 0,
+      "active_delta_bytes": 67633170,
+      "peak_delta_bytes": 67633170
+    },
+    {
+      "tokens": 4096,
+      "retained_boundaries_plus_final": 4,
+      "final_kv_payload_bytes": 33554432,
+      "saved_checkpoint_payload_bytes": 50331648,
+      "active_delta_bytes": 117964818,
+      "peak_delta_bytes": 117964818
+    }
+  ]
+}

@@ -1,0 +1,2253 @@
+{
+  "software": {
+    "mlx": "0.32.5",
+    "mlx-metal": "0.32.5",
+    "mlx-lm": "0.32.3.dev28+ge2b5bbd3b",
+    "numpy": "2.5.5",
+    "transformers": "5.24.1",
+    "huggingface-hub": "2.4.0"
+  },
+  "mlx_lm_source": {
+    "url": "https://github.com/ml-explore/mlx-lm.git",
+    "vcs_info": {
+      "vcs": "git",
+      "commit_id": "e2b5bbd3bd9d186dea895e60802aa765e70b9d93",
+      "requested_revision": "e2b5bbd3bd9d186dea895e60802aa765e70b9d93"
+    }
+  },
+  "harness_commit": "297c7e0cf05d0ad020cc1ee2bb8edffecc3eaccd",
+  "python": "3.12.15",
+  "macos": "ProductName:\t\tmacOS\nProductVersion:\t\t26.6.2\nBuildVersion:\t\t25G83",
+  "hardware": "Mac16,9\n137438953472\nApple M4 Max",
+  "sdpa_vjp_fallback": "1",
+  "model": "lfm3",
+  "system_before": {
+    "memory_pressure": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 95%",
+    "swap": "vm.swapusage: total = 3072.00M  used = 2033.06M  free = 1038.94M  (encrypted)",
+    "omlx": {
+      "default_model": "clef-flash-oQ4e",
+      "engine_pool": {
+        "model_count": 1,
+        "loaded_count": 1,
+        "final_ceiling": 106596762166,
+        "current_model_memory": 6903247021
+      }
+    }
+  },
+  "cases": [
+    {
+      "prompt_sha256": "9a82232bda2e41161665db22f928b01d0542006f27ecb76b79a413cb62e3e6f6",
+      "prompt": 17,
+      "completion": 5,
+      "prefill": 8,
+      "decode": 1,
+      "source": "runs/lfm3-breadth/training/group-0041/attempt-01.json:turns[0].prompt_token_ids[-17:]",
+      "temperature": 0.8,
+      "trainable_count": 26624,
+      "blocks": [
+        [
+          0,
+          8
+        ],
+        [
+          8,
+          16
+        ],
+        [
+          16,
+          17
+        ],
+        [
+          17,
+          18
+        ],
+        [
+          18,
+          19
+        ],
+        [
+          19,
+          20
+        ],
+        [
+          20,
+          21
+        ]
+      ],
+      "weights": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.20000000298023224,
+        -0.4000000059604645,
+        0.6000000238418579,
+        -0.20000000298023224,
+        0.4000000059604645
+      ],
+      "completions": [
+        2083,
+        1094,
+        310,
+        22415,
+        278
+      ],
+      "sampling_scores": [
+        -0.0791015625,
+        -0.0001068115234375,
+        -1.0728836059570312e-06,
+        -0.388671875,
+        -0.007537841796875
+      ],
+      "runs": [
+        {
+          "repeat": 0,
+          "method_order": [
+            "dense/sampler",
+            "checkpointed/sampler",
+            "unsegmented/sampler",
+            "segmented/sampler",
+            "flat_snapshots/sampler",
+            "slabbed/sampler",
+            "detached_kv/sampler",
+            "detached_conv/sampler"
+          ],
+          "methods": {
+            "dense/sampler": {
+              "scores": [
+                -0.078125,
+                0.0,
+                0.0,
+                -0.40625,
+                0.0
+              ],
+              "loss": 0.06562500447034836,
+              "stats": {
+                "forward_seconds": 0.02046975027769804,
+                "backward_seconds": 0.02225412428379059,
+                "forward_peak_mlx_bytes": 3541742042,
+                "active_after_forward_mlx_bytes": 3512595547,
+                "forward_calls": 1,
+                "recomputed_model_layer_calls": 0,
+                "recomputed_head_calls": 0,
+                "peak_mlx_bytes": 3567312969,
+                "resident_mlx_bytes": 3457765900,
+                "active_end_mlx_bytes": 3457873760,
+                "allocator_cache_end_bytes": 118588675,
+                "gradient_bytes": 106496,
+                "largest_logits_tensor_bytes": 1280000,
+                "total_seconds": 0.04272387456148863,
+                "process_footprint_end_bytes": 3989278152,
+                "process_rss_end_bytes": 3834363904,
+                "process_rss_high_water_bytes": 4000645120
+              },
+              "sampling_drift": {
+                "reference_l2": 0.39671112169280603,
+                "relative_l2": 0.04827533129961229,
+                "absolute_l2": 0.01915136082996102,
+                "max_absolute": 0.017578125,
+                "cosine": 0.9997612601064265
+              },
+              "sampling_rms": 0.008564748935483927
+            },
+            "checkpointed/sampler": {
+              "scores": [
+                -0.078125,
+                0.0,
+                0.0,
+                -0.40625,
+                0.0
+              ],
+              "loss": 0.06562500447034836,
+              "stats": {
+                "forward_seconds": 0.021228499710559845,
+                "backward_seconds": 0.040365999564528465,
+                "forward_peak_mlx_bytes": 3505021718,
+                "active_after_forward_mlx_bytes": 3460322676,
+                "forward_calls": 1,
+                "recomputed_model_layer_calls": 24,
+                "recomputed_head_calls": 1,
+                "peak_mlx_bytes": 3527091677,
+                "resident_mlx_bytes": 3457765900,
+                "active_end_mlx_bytes": 3457872480,
+                "allocator_cache_end_bytes": 82912688,
+                "gradient_bytes": 106496,
+                "largest_logits_tensor_bytes": 1280000,
+                "layer_boundary_payload_bytes": 2150400,
+                "total_seconds": 0.06159449927508831,
+                "process_footprint_end_bytes": 3954249160,
+                "process_rss_end_bytes": 3835068416,
+                "process_rss_high_water_bytes": 4000645120
+              },
+              "sampling_drift": {
+                "reference_l2": 0.39671112169280603,
+                "relative_l2": 0.04827533129961229,
+                "absolute_l2": 0.01915136082996102,
+                "max_absolute": 0.017578125,
+                "cosine": 0.9997612601064265
+              },
+              "sampling_rms": 0.008564748935483927
+            },
+            "unsegmented/sampler": {
+              "scores": [
+                -0.0791015625,
+                -0.0001068115234375,
+                -1.0728836059570312e-06,
+                -0.388671875,
+                -0.007537841796875
+              ],
+              "loss": 0.058941006660461426,
+              "stats": {
+                "forward_seconds": 0.057704709470272064,
+                "backward_seconds": 0.10610600002110004,
+                "forward_peak_mlx_bytes": 3545783622,
+                "active_after_forward_mlx_bytes": 3543305754,
+                "forward_calls": 7,
+                "recomputed_model_layer_calls": 0,
+                "recomputed_head_calls": 0,
+                "peak_mlx_bytes": 3549246444,
+                "resident_mlx_bytes": 3457765900,
+                "active_end_mlx_bytes": 3457888864,
+                "allocator_cache_end_bytes": 117261972,
+                "gradient_bytes": 106496,
+                "largest_logits_tensor_bytes": 256000,
+                "total_seconds": 0.1638107094913721,
+                "process_footprint_end_bytes": 4004007392,
+                "process_rss_end_bytes": 3850354688,
+                "process_rss_high_water_bytes": 4000645120
+              },
+              "sampling_drift": {
+                "reference_l2": 0.39671112169280603,
+                "relative_l2": 0.0,
+                "absolute_l2": 0.0,
+                "max_absolute": 0.0,
+                "cosine": 1.0
+              },
+              "sampling_rms": 0.0
+            },
+            "segmented/sampler": {
+              "scores": [
+                -0.0791015625,
+                -0.0001068115234375,
+                -1.0728836059570312e-06,
+                -0.388671875,
+                -0.007537841796875
+              ],
+              "loss": 0.058941006660461426,
+              "stats": {
+                "forward_calls": 7,
+                "midpoint_calls": 9,
+                "vjp_calls": 7,
+                "recomputed_tokens": 58,
+                "checkpoint_peak_bytes": 12173312,
+                "checkpoint_peak_count": 3,
+                "cache_peak_bytes": 18259968,
+                "cache_adjoint_peak_bytes": 12173312,
+                "forward_seconds": 0.0633625416085124,
+                "forward_peak_mlx_bytes": 3469948792,
+                "active_after_forward_mlx_bytes": 3457766068,
+                "backward_seconds": 0.2501980001106858,
+                "peak_mlx_bytes": 3521919762,
+                "resident_mlx_bytes": 3457765900,
+                "active_end_mlx_bytes": 3457888864,
+                "allocator_cache_end_bytes": 83476814,
+                "gradient_bytes": 106496,
+                "largest_logits_tensor_bytes": 256000,
+                "recomputed_model_layer_calls": 384,
+                "total_seconds": 0.3135605417191982,
+                "process_footprint_end_bytes": 3970272736,
+                "process_rss_end_bytes": 3850452992,
+                "process_rss_high_water_bytes": 4000645120
+              },
+              "sampling_drift": {
+                "reference_l2": 0.39671112169280603,
+                "relative_l2": 0.0,
+                "absolute_l2": 0.0,
+                "max_absolute": 0.0,
+                "cosine": 1.0
+              },
+              "sampling_rms": 0.0
+            },
+            "flat_snapshots/sampler": {
+              "scores": [
+                -0.0791015625,
+                -0.0001068115234375,
+                -1.0728836059570312e-06,
+                -0.388671875,
+                -0.007537841796875
+              ],
+              "loss": 0.058941006660461426,
+              "stats": {
+                "forward_calls": 7,
+                "midpoint_calls": 0,
+                "vjp_calls": 7,
+                "recomputed_tokens": 21,
+                "checkpoint_peak_bytes": 31522816,
+                "checkpoint_peak_count": 7,
+                "cache_peak_bytes": 37609472,
+                "cache_adjoint_peak_bytes": 12173312,
+                "forward_seconds": 0.061151583679020405,
+                "forward_peak_mlx_bytes": 3499915030,
+                "active_after_forward_mlx_bytes": 3489927860,
+                "backward_seconds": 0.17781441658735275,
+                "peak_mlx_bytes": 3515656960,
+                "resident_mlx_bytes": 3457888780,
+                "active_end_mlx_bytes": 3457888864,
+                "allocator_cache_end_bytes": 95506740,
+                "gradient_bytes": 106496,
+                "largest_logits_tensor_bytes": 256000,
+                "recomputed_model_layer_calls": 168,
+                "total_seconds": 0.23896600026637316,
+                "process_footprint_end_bytes": 3982413280,
+                "process_rss_end_bytes": 3850731520,
+                "process_rss_high_water_bytes": 4000645120
+              },
+              "sampling_drift": {
+                "reference_l2": 0.39671112169280603,
+                "relative_l2": 0.0,
+                "absolute_l2": 0.0,
+                "max_absolute": 0.0,
+                "cosine": 1.0
+              },
+              "sampling_rms": 0.0
+            },
+            "slabbed/sampler": {
+              "scores": [
+                -0.0791015625,
+                -0.0001068115234375,
+                -1.0728836059570312e-06,
+                -0.388671875,
+                -0.007537841796875
+              ],
+              "loss": 0.058941006660461426,
+              "stats": {
+                "forward_calls": 7,
+                "midpoint_calls": 0,
+                "vjp_calls": 7,
+                "recomputed_tokens": 21,
+                "checkpoint_peak_bytes": 15794176,
+                "checkpoint_peak_count": 7,
+                "full_kv_bank_bytes": 3145728,
+                "bounded_checkpoint_bytes": 12648448,
+                "cache_adjoint_peak_bytes": 6361088,
+                "replay_prefix_operand_bytes": 1204224,
+                "forward_seconds": 0.059808624908328056,
+                "forward_peak_mlx_bytes": 3479586582,
+                "active_after_forward_mlx_bytes": 3475174068,
+                "backward_seconds": 0.1765005411580205,
+                "peak_mlx_bytes": 3512725272,
+                "resident_mlx_bytes": 3457888780,
+                "active_end_mlx_bytes": 3457995360,
+                "allocator_cache_end_bytes": 80950412,
+                "gradient_bytes": 106496,
+                "largest_logits_tensor_bytes": 256000,
+                "recomputed_model_layer_calls": 168,
+                "total_seconds": 0.23630916606634855,
+                "process_footprint_end_bytes": 3967995360,
+                "process_rss_end_bytes": 3850797056,
+                "process_rss_high_water_bytes": 4000645120
+              },
+              "sampling_drift": {
+                "reference_l2": 0.39671112169280603,
+                "relative_l2": 0.0,
+                "absolute_l2": 0.0,
+                "max_absolute": 0.0,
+                "cosine": 1.0
+              },
+              "sampling_rms": 0.0
+            },
+            "detached_kv/sampler": {
+              "scores": [
+                -0.0791015625,
+                -0.0001068115234375,
+                -1.0728836059570312e-06,
+                -0.388671875,
+                -0.007537841796875
+              ],
+              "loss": 0.058941006660461426,
+              "stats": {
+                "forward_seconds": 0.05345433298498392,
+                "backward_seconds": 0.10751475021243095,
+                "forward_peak_mlx_bytes": 3546018074,
+                "active_after_forward_mlx_bytes": 3543499250,
+                "forward_calls": 7,
+                "recomputed_model_layer_calls": 0,
+                "recomputed_head_calls": 0,
+                "peak_mlx_bytes": 3549436834,
+                "resident_mlx_bytes": 3457888780,
+                "active_end_mlx_bytes": 3458011744,
+                "allocator_cache_end_bytes": 117584712,
+                "gradient_bytes": 106496,
+                "largest_logits_tensor_bytes": 256000,
+                "total_seconds": 0.16096908319741488,
+                "process_footprint_end_bytes": 4004924896,
+                "process_rss_end_bytes": 3851141120,
+                "process_rss_high_water_bytes": 4000645120
+              },
+              "sampling_drift": {
+                "reference_l2": 0.39671112169280603,
+                "relative_l2": 0.0,
+                "absolute_l2": 0.0,
+                "max_absolute": 0.0,
+                "cosine": 1.0
+              },
+              "sampling_rms": 0.0
+            },
+            "detached_conv/sampler": {
+              "scores": [
+                -0.0791015625,
+                -0.0001068115234375,
+                -1.0728836059570312e-06,
+                -0.388671875,
+                -0.007537841796875
+              ],
+              "loss": 0.058941006660461426,
+              "stats": {
+                "forward_seconds": 0.05358479078859091,
+                "backward_seconds": 0.10373058263212442,
+                "forward_peak_mlx_bytes": 3543945068,
+                "active_after_forward_mlx_bytes": 3540766686,
+                "forward_calls": 7,
+                "recomputed_model_layer_calls": 0,
+                "recomputed_head_calls": 0,
+                "peak_mlx_bytes": 3546720654,
+                "resident_mlx_bytes": 3457888780,
+                "active_end_mlx_bytes": 3458011744,
+                "allocator_cache_end_bytes": 118286708,
+                "gradient_bytes": 106496,
+                "largest_logits_tensor_bytes": 256000,
+                "total_seconds": 0.15731537342071533,
+                "process_footprint_end_bytes": 4005744096,
+                "process_rss_end_bytes": 3851255808,
+                "process_rss_high_water_bytes": 4000645120
+              },
+              "sampling_drift": {
+                "reference_l2": 0.39671112169280603,
+                "relative_l2": 0.0,
+                "absolute_l2": 0.0,
+                "max_absolute": 0.0,
+                "cosine": 1.0
+              },
+              "sampling_rms": 0.0
+            }
+          },
+          "comparisons": {
+            "dense/sampler": {
+              "loss_absolute": 0.006683993439153824,
+              "scores_max_absolute": 0.017578125,
+              "scores_rms": 0.008564748935483927,
+              "gradient": {
+                "reference_l2": 0.11654150157822753,
+                "relative_l2": 0.24961307798443771,
+                "absolute_l2": 0.02909028292186958,
+                "max_absolute": 0.012223899364471436,
+                "cosine": 0.985138435881701
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.033785029968833064,
+                  "relative_l2": 0.37763593084156,
+                  "absolute_l2": 0.012758441240790275,
+                  "max_absolute": 0.0014626472257077694,
+                  "cosine": 0.9935449239412911
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.059947367668608205,
+                  "relative_l2": 0.37390914770361405,
+                  "absolute_l2": 0.02241486915204448,
+                  "max_absolute": 0.012223899364471436,
+                  "cosine": 0.9918299290199717
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.01809829365233894,
+                  "relative_l2": 0.202265924863604,
+                  "absolute_l2": 0.00366066810404343,
+                  "max_absolute": 0.0007606581784784794,
+                  "cosine": 0.9825375831009227
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.041687916085406576,
+                  "relative_l2": 0.16420755946759139,
+                  "absolute_l2": 0.00684547095967436,
+                  "max_absolute": 0.002413125243037939,
+                  "cosine": 0.9887024432291632
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.04095475822606625,
+                  "relative_l2": 0.11308730746591358,
+                  "absolute_l2": 0.004631463335703308,
+                  "max_absolute": 0.001877068541944027,
+                  "cosine": 0.9984117650326316
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.07144286981702258,
+                  "relative_l2": 0.1395015578231088,
+                  "absolute_l2": 0.00996639163482821,
+                  "max_absolute": 0.0013304646126925945,
+                  "cosine": 0.9916593318575797
+                }
+              }
+            },
+            "checkpointed/sampler": {
+              "loss_absolute": 0.006683993439153824,
+              "scores_max_absolute": 0.017578125,
+              "scores_rms": 0.008564748935483927,
+              "gradient": {
+                "reference_l2": 0.11654150157822753,
+                "relative_l2": 0.24961307798443771,
+                "absolute_l2": 0.02909028292186958,
+                "max_absolute": 0.012223899364471436,
+                "cosine": 0.985138435881701
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.033785029968833064,
+                  "relative_l2": 0.37763593084156,
+                  "absolute_l2": 0.012758441240790275,
+                  "max_absolute": 0.0014626472257077694,
+                  "cosine": 0.9935449239412911
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.059947367668608205,
+                  "relative_l2": 0.37390914770361405,
+                  "absolute_l2": 0.02241486915204448,
+                  "max_absolute": 0.012223899364471436,
+                  "cosine": 0.9918299290199717
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.01809829365233894,
+                  "relative_l2": 0.202265924863604,
+                  "absolute_l2": 0.00366066810404343,
+                  "max_absolute": 0.0007606581784784794,
+                  "cosine": 0.9825375831009227
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.041687916085406576,
+                  "relative_l2": 0.16420755946759139,
+                  "absolute_l2": 0.00684547095967436,
+                  "max_absolute": 0.002413125243037939,
+                  "cosine": 0.9887024432291632
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.04095475822606625,
+                  "relative_l2": 0.11308730746591358,
+                  "absolute_l2": 0.004631463335703308,
+                  "max_absolute": 0.001877068541944027,
+                  "cosine": 0.9984117650326316
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.07144286981702258,
+                  "relative_l2": 0.1395015578231088,
+                  "absolute_l2": 0.00996639163482821,
+                  "max_absolute": 0.0013304646126925945,
+                  "cosine": 0.9916593318575797
+                }
+              }
+            },
+            "segmented/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.11654150157822753,
+                "relative_l2": 3.0768816075741656e-08,
+                "absolute_l2": 3.5858440272512388e-09,
+                "max_absolute": 1.862645149230957e-09,
+                "cosine": 0.9999999999999994
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.033785029968833064,
+                  "relative_l2": 4.1695669279735425e-08,
+                  "absolute_l2": 1.4086894361864135e-09,
+                  "max_absolute": 1.1641532182693481e-10,
+                  "cosine": 0.9999999999999992
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.059947367668608205,
+                  "relative_l2": 5.50075091634955e-08,
+                  "absolute_l2": 3.2975553763584e-09,
+                  "max_absolute": 1.862645149230957e-09,
+                  "cosine": 0.999999999999999
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.01809829365233894,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.041687916085406576,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.04095475822606625,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.07144286981702258,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                }
+              }
+            },
+            "flat_snapshots/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.11654150157822753,
+                "relative_l2": 3.0768816075741656e-08,
+                "absolute_l2": 3.5858440272512388e-09,
+                "max_absolute": 1.862645149230957e-09,
+                "cosine": 0.9999999999999994
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.033785029968833064,
+                  "relative_l2": 4.1695669279735425e-08,
+                  "absolute_l2": 1.4086894361864135e-09,
+                  "max_absolute": 1.1641532182693481e-10,
+                  "cosine": 0.9999999999999992
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.059947367668608205,
+                  "relative_l2": 5.50075091634955e-08,
+                  "absolute_l2": 3.2975553763584e-09,
+                  "max_absolute": 1.862645149230957e-09,
+                  "cosine": 0.999999999999999
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.01809829365233894,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.041687916085406576,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.04095475822606625,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.07144286981702258,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                }
+              }
+            },
+            "slabbed/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.11654150157822753,
+                "relative_l2": 0.013429341303842272,
+                "absolute_l2": 0.0015650756007562902,
+                "max_absolute": 0.00033405423164367676,
+                "cosine": 0.9999175943186395
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.033785029968833064,
+                  "relative_l2": 0.011910741502172417,
+                  "absolute_l2": 0.00040240475860191884,
+                  "max_absolute": 3.788713365793228e-05,
+                  "cosine": 0.9999794363709551
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.059947367668608205,
+                  "relative_l2": 0.010734675035651712,
+                  "absolute_l2": 0.000643515511165243,
+                  "max_absolute": 0.00033405423164367676,
+                  "cosine": 0.9999676928842821
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.01809829365233894,
+                  "relative_l2": 0.015899674787634394,
+                  "absolute_l2": 0.00028775698328329703,
+                  "max_absolute": 7.874006405472755e-05,
+                  "cosine": 0.9998736406043149
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.041687916085406576,
+                  "relative_l2": 0.012956916142587899,
+                  "absolute_l2": 0.0005401468328778542,
+                  "max_absolute": 0.00012977421283721924,
+                  "cosine": 0.9999165514234224
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.04095475822606625,
+                  "relative_l2": 0.011545887773898806,
+                  "absolute_l2": 0.00047285904228531984,
+                  "max_absolute": 0.00021206866949796677,
+                  "cosine": 0.9999443643681205
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.07144286981702258,
+                  "relative_l2": 0.015806682457183314,
+                  "absolute_l2": 0.0011292747570275622,
+                  "max_absolute": 0.0002124803140759468,
+                  "cosine": 0.9998770358567677
+                }
+              }
+            },
+            "detached_kv/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.11654150157822753,
+                "relative_l2": 0.9195725221352596,
+                "absolute_l2": 0.10716836253972103,
+                "max_absolute": 0.02983225806383416,
+                "cosine": 0.3994124596585325
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.033785029968833064,
+                  "relative_l2": 0.9924983788306136,
+                  "absolute_l2": 0.033531587472810515,
+                  "max_absolute": 0.004198215159703977,
+                  "cosine": 0.14569212926255098
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.059947367668608205,
+                  "relative_l2": 0.9802102030688017,
+                  "absolute_l2": 0.058761021435886567,
+                  "max_absolute": 0.02983225806383416,
+                  "cosine": 0.20838925019038032
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.01809829365233894,
+                  "relative_l2": 1.0057191907806877,
+                  "absolute_l2": 0.01820180124654158,
+                  "max_absolute": 0.0037432298995554447,
+                  "cosine": 0.1415931425766914
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.041687916085406576,
+                  "relative_l2": 0.9655445282314108,
+                  "absolute_l2": 0.04025153926963453,
+                  "max_absolute": 0.012149435235187411,
+                  "cosine": 0.2616930541146644
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.04095475822606625,
+                  "relative_l2": 0.6899643273787023,
+                  "absolute_l2": 0.028257322212405175,
+                  "max_absolute": 0.009299129247665405,
+                  "cosine": 0.8483847936376947
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.07144286981702258,
+                  "relative_l2": 0.9025604197975502,
+                  "absolute_l2": 0.06448150657359362,
+                  "max_absolute": 0.013504649978131056,
+                  "cosine": 0.4366198784639149
+                }
+              }
+            },
+            "detached_conv/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.11654150157822753,
+                "relative_l2": 0.27134562908708765,
+                "absolute_l2": 0.031623027060497966,
+                "max_absolute": 0.006846915930509567,
+                "cosine": 0.9631512802691965
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.033785029968833064,
+                  "relative_l2": 0.1359082083528943,
+                  "absolute_l2": 0.004591662892212942,
+                  "max_absolute": 0.0006629259733017534,
+                  "cosine": 0.9916094159578233
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.059947367668608205,
+                  "relative_l2": 0.13729545606143254,
+                  "absolute_l2": 0.00823050118374394,
+                  "max_absolute": 0.0020363631774671376,
+                  "cosine": 0.9906181974960164
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.01809829365233894,
+                  "relative_l2": 0.21408887473796917,
+                  "absolute_l2": 0.0038746433227065742,
+                  "max_absolute": 0.0010219509713351727,
+                  "cosine": 0.9772349967388704
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.041687916085406576,
+                  "relative_l2": 0.2661001360947474,
+                  "absolute_l2": 0.0110931601438331,
+                  "max_absolute": 0.002410715213045478,
+                  "cosine": 0.9645091666580975
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.04095475822606625,
+                  "relative_l2": 0.37666737765396696,
+                  "absolute_l2": 0.015426321383464607,
+                  "max_absolute": 0.006846915930509567,
+                  "cosine": 0.9585722722215018
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.07144286981702258,
+                  "relative_l2": 0.3238011703278659,
+                  "absolute_l2": 0.023133284858333276,
+                  "max_absolute": 0.004336266312748194,
+                  "cosine": 0.9465473240407765
+                }
+              }
+            },
+            "segmented/sampler vs unsegmented/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.11654150157822753,
+                "relative_l2": 3.0768816075741656e-08,
+                "absolute_l2": 3.5858440272512388e-09,
+                "max_absolute": 1.862645149230957e-09,
+                "cosine": 0.9999999999999994
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.033785029968833064,
+                  "relative_l2": 4.1695669279735425e-08,
+                  "absolute_l2": 1.4086894361864135e-09,
+                  "max_absolute": 1.1641532182693481e-10,
+                  "cosine": 0.9999999999999992
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.059947367668608205,
+                  "relative_l2": 5.50075091634955e-08,
+                  "absolute_l2": 3.2975553763584e-09,
+                  "max_absolute": 1.862645149230957e-09,
+                  "cosine": 0.999999999999999
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.01809829365233894,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.041687916085406576,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.04095475822606625,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.07144286981702258,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                }
+              }
+            },
+            "flat_snapshots/sampler vs unsegmented/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.11654150157822753,
+                "relative_l2": 3.0768816075741656e-08,
+                "absolute_l2": 3.5858440272512388e-09,
+                "max_absolute": 1.862645149230957e-09,
+                "cosine": 0.9999999999999994
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.033785029968833064,
+                  "relative_l2": 4.1695669279735425e-08,
+                  "absolute_l2": 1.4086894361864135e-09,
+                  "max_absolute": 1.1641532182693481e-10,
+                  "cosine": 0.9999999999999992
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.059947367668608205,
+                  "relative_l2": 5.50075091634955e-08,
+                  "absolute_l2": 3.2975553763584e-09,
+                  "max_absolute": 1.862645149230957e-09,
+                  "cosine": 0.999999999999999
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.01809829365233894,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.041687916085406576,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.04095475822606625,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.07144286981702258,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                }
+              }
+            },
+            "slabbed/sampler vs unsegmented/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.11654150157822753,
+                "relative_l2": 0.013429341303842272,
+                "absolute_l2": 0.0015650756007562902,
+                "max_absolute": 0.00033405423164367676,
+                "cosine": 0.9999175943186395
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.033785029968833064,
+                  "relative_l2": 0.011910741502172417,
+                  "absolute_l2": 0.00040240475860191884,
+                  "max_absolute": 3.788713365793228e-05,
+                  "cosine": 0.9999794363709551
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.059947367668608205,
+                  "relative_l2": 0.010734675035651712,
+                  "absolute_l2": 0.000643515511165243,
+                  "max_absolute": 0.00033405423164367676,
+                  "cosine": 0.9999676928842821
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.01809829365233894,
+                  "relative_l2": 0.015899674787634394,
+                  "absolute_l2": 0.00028775698328329703,
+                  "max_absolute": 7.874006405472755e-05,
+                  "cosine": 0.9998736406043149
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.041687916085406576,
+                  "relative_l2": 0.012956916142587899,
+                  "absolute_l2": 0.0005401468328778542,
+                  "max_absolute": 0.00012977421283721924,
+                  "cosine": 0.9999165514234224
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.04095475822606625,
+                  "relative_l2": 0.011545887773898806,
+                  "absolute_l2": 0.00047285904228531984,
+                  "max_absolute": 0.00021206866949796677,
+                  "cosine": 0.9999443643681205
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.07144286981702258,
+                  "relative_l2": 0.015806682457183314,
+                  "absolute_l2": 0.0011292747570275622,
+                  "max_absolute": 0.0002124803140759468,
+                  "cosine": 0.9998770358567677
+                }
+              }
+            },
+            "checkpointed/sampler vs dense/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.13591750038664077,
+                "relative_l2": 0.0,
+                "absolute_l2": 0.0,
+                "max_absolute": 0.0,
+                "cosine": 1.0
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.04573614268696746,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.08052759303927044,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.019217803986223934,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0000000000000002
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.04401241187911438,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0000000000000002
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.04490553306926511,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.07466026810202929,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0000000000000002
+                }
+              }
+            }
+          },
+          "tolerances": {
+            "score_atol": 0.0,
+            "grad_rtol": 0.02,
+            "grad_atol": 2e-06
+          },
+          "validations": {
+            "segmented/sampler vs unsegmented/sampler": "pass",
+            "flat_snapshots/sampler vs unsegmented/sampler": "pass",
+            "slabbed/sampler vs unsegmented/sampler": "pass",
+            "checkpointed/sampler vs dense/sampler": "pass",
+            "slabbed vs recorded sampler": "pass",
+            "detached_kv/sampler negative control": "pass",
+            "detached_conv/sampler negative control": "pass"
+          },
+          "prefix_only_embedding_row": {}
+        }
+      ]
+    },
+    {
+      "prompt_sha256": "55db73c61f65ff5032f41403679fa1a39a615e7244a9d81deb0fed0dcadd473f",
+      "prompt": 65,
+      "completion": 8,
+      "prefill": 32,
+      "decode": 1,
+      "source": "runs/lfm3-breadth/training/group-0041/attempt-01.json:turns[0].prompt_token_ids[-65:]",
+      "temperature": 0.8,
+      "trainable_count": 26624,
+      "blocks": [
+        [
+          0,
+          32
+        ],
+        [
+          32,
+          64
+        ],
+        [
+          64,
+          65
+        ],
+        [
+          65,
+          66
+        ],
+        [
+          66,
+          67
+        ],
+        [
+          67,
+          68
+        ],
+        [
+          68,
+          69
+        ],
+        [
+          69,
+          70
+        ],
+        [
+          70,
+          71
+        ],
+        [
+          71,
+          72
+        ]
+      ],
+      "weights": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.125,
+        -0.25,
+        0.375,
+        -0.125,
+        0.25,
+        -0.375,
+        0.125,
+        -0.25
+      ],
+      "completions": [
+        2083,
+        1094,
+        310,
+        5272,
+        3002,
+        310,
+        1406,
+        1694
+      ],
+      "sampling_scores": [
+        -0.21875,
+        -0.0081787109375,
+        -1.0728836059570312e-06,
+        -0.46484375,
+        -0.59765625,
+        -0.009765625,
+        -0.07958984375,
+        -2.9921531677246094e-05
+      ],
+      "runs": [
+        {
+          "repeat": 0,
+          "method_order": [
+            "dense/sampler",
+            "checkpointed/sampler",
+            "unsegmented/sampler",
+            "segmented/sampler",
+            "flat_snapshots/sampler",
+            "slabbed/sampler",
+            "detached_kv/sampler",
+            "detached_conv/sampler"
+          ],
+          "methods": {
+            "dense/sampler": {
+              "scores": [
+                -0.1875,
+                0.0,
+                0.0,
+                -0.4375,
+                -0.65625,
+                -0.015625,
+                -0.09375,
+                0.0
+              ],
+              "loss": -0.138671875,
+              "stats": {
+                "forward_seconds": 0.032379332929849625,
+                "backward_seconds": 0.03675425052642822,
+                "forward_peak_mlx_bytes": 3685573090,
+                "active_after_forward_mlx_bytes": 3630916935,
+                "forward_calls": 1,
+                "recomputed_model_layer_calls": 0,
+                "recomputed_head_calls": 0,
+                "peak_mlx_bytes": 3729446941,
+                "resident_mlx_bytes": 3457890092,
+                "active_end_mlx_bytes": 3457997964,
+                "allocator_cache_end_bytes": 291455887,
+                "gradient_bytes": 106496,
+                "largest_logits_tensor_bytes": 2048000,
+                "total_seconds": 0.06913358345627785,
+                "process_footprint_end_bytes": 4179742176,
+                "process_rss_end_bytes": 3852500992,
+                "process_rss_high_water_bytes": 4000645120
+              },
+              "sampling_drift": {
+                "reference_l2": 0.7922253911905143,
+                "relative_l2": 0.09326441109520894,
+                "absolute_l2": 0.07388643456405485,
+                "max_absolute": 0.05859375,
+                "cosine": 0.996225055613567
+              },
+              "sampling_rms": 0.026122799458969646
+            },
+            "checkpointed/sampler": {
+              "scores": [
+                -0.1875,
+                0.0,
+                0.0,
+                -0.4375,
+                -0.65625,
+                -0.015625,
+                -0.09375,
+                0.0
+              ],
+              "loss": -0.138671875,
+              "stats": {
+                "forward_seconds": 0.03290533274412155,
+                "backward_seconds": 0.06707470770925283,
+                "forward_peak_mlx_bytes": 3565022838,
+                "active_after_forward_mlx_bytes": 3473750953,
+                "forward_calls": 1,
+                "recomputed_model_layer_calls": 24,
+                "recomputed_head_calls": 1,
+                "peak_mlx_bytes": 3606418234,
+                "resident_mlx_bytes": 3457890092,
+                "active_end_mlx_bytes": 3457996876,
+                "allocator_cache_end_bytes": 185453136,
+                "gradient_bytes": 106496,
+                "largest_logits_tensor_bytes": 2048000,
+                "layer_boundary_payload_bytes": 7372800,
+                "total_seconds": 0.09998004045337439,
+                "process_footprint_end_bytes": 4073852384,
+                "process_rss_end_bytes": 3852500992,
+                "process_rss_high_water_bytes": 4000645120
+              },
+              "sampling_drift": {
+                "reference_l2": 0.7922253911905143,
+                "relative_l2": 0.09326441109520894,
+                "absolute_l2": 0.07388643456405485,
+                "max_absolute": 0.05859375,
+                "cosine": 0.996225055613567
+              },
+              "sampling_rms": 0.026122799458969646
+            },
+            "unsegmented/sampler": {
+              "scores": [
+                -0.21875,
+                -0.0081787109375,
+                -1.0728836059570312e-06,
+                -0.46484375,
+                -0.59765625,
+                -0.009765625,
+                -0.07958984375,
+                -2.9921531677246094e-05
+              ],
+              "loss": -0.12288720905780792,
+              "stats": {
+                "forward_seconds": 0.11327125038951635,
+                "backward_seconds": 0.15615833271294832,
+                "forward_peak_mlx_bytes": 3679045894,
+                "active_after_forward_mlx_bytes": 3672497042,
+                "forward_calls": 10,
+                "recomputed_model_layer_calls": 0,
+                "recomputed_head_calls": 0,
+                "peak_mlx_bytes": 3699885384,
+                "resident_mlx_bytes": 3457890092,
+                "active_end_mlx_bytes": 3458013260,
+                "allocator_cache_end_bytes": 315552572,
+                "gradient_bytes": 106496,
+                "largest_logits_tensor_bytes": 256000,
+                "total_seconds": 0.2694295831024647,
+                "process_footprint_end_bytes": 4212755960,
+                "process_rss_end_bytes": 3860463616,
+                "process_rss_high_water_bytes": 4000645120
+              },
+              "sampling_drift": {
+                "reference_l2": 0.7922253911905143,
+                "relative_l2": 0.0,
+                "absolute_l2": 0.0,
+                "max_absolute": 0.0,
+                "cosine": 1.0
+              },
+              "sampling_rms": 0.0
+            },
+            "segmented/sampler": {
+              "scores": [
+                -0.21875,
+                -0.0081787109375,
+                -1.0728836059570312e-06,
+                -0.46484375,
+                -0.59765625,
+                -0.009765625,
+                -0.07958984375,
+                -2.9921531677246094e-05
+              ],
+              "loss": -0.12288720905780792,
+              "stats": {
+                "forward_calls": 10,
+                "midpoint_calls": 15,
+                "vjp_calls": 10,
+                "recomputed_tokens": 242,
+                "checkpoint_peak_bytes": 18259968,
+                "checkpoint_peak_count": 4,
+                "cache_peak_bytes": 24346624,
+                "cache_adjoint_peak_bytes": 12173312,
+                "forward_seconds": 0.10709383338689804,
+                "forward_peak_mlx_bytes": 3525791712,
+                "active_after_forward_mlx_bytes": 3457890668,
+                "backward_seconds": 0.44547091610729694,
+                "peak_mlx_bytes": 3636550544,
+                "resident_mlx_bytes": 3457890092,
+                "active_end_mlx_bytes": 3458013260,
+                "allocator_cache_end_bytes": 220992292,
+                "gradient_bytes": 106496,
+                "largest_logits_tensor_bytes": 256000,
+                "recomputed_model_layer_calls": 600,
+                "total_seconds": 0.552564749494195,
+                "process_footprint_end_bytes": 4118285816,
+                "process_rss_end_bytes": 3860496384,
+                "process_rss_high_water_bytes": 4000645120
+              },
+              "sampling_drift": {
+                "reference_l2": 0.7922253911905143,
+                "relative_l2": 0.0,
+                "absolute_l2": 0.0,
+                "max_absolute": 0.0,
+                "cosine": 1.0
+              },
+              "sampling_rms": 0.0
+            },
+            "flat_snapshots/sampler": {
+              "scores": [
+                -0.21875,
+                -0.0081787109375,
+                -1.0728836059570312e-06,
+                -0.46484375,
+                -0.59765625,
+                -0.009765625,
+                -0.07958984375,
+                -2.9921531677246094e-05
+              ],
+              "loss": -0.12288720905780792,
+              "stats": {
+                "forward_calls": 10,
+                "midpoint_calls": 0,
+                "vjp_calls": 10,
+                "recomputed_tokens": 72,
+                "checkpoint_peak_bytes": 50520064,
+                "checkpoint_peak_count": 10,
+                "cache_peak_bytes": 56606720,
+                "cache_adjoint_peak_bytes": 12173312,
+                "forward_seconds": 0.1114736245945096,
+                "forward_peak_mlx_bytes": 3529781216,
+                "active_after_forward_mlx_bytes": 3509492076,
+                "backward_seconds": 0.2846568329259753,
+                "peak_mlx_bytes": 3630072080,
+                "resident_mlx_bytes": 3458012972,
+                "active_end_mlx_bytes": 3458013260,
+                "allocator_cache_end_bytes": 246812416,
+                "gradient_bytes": 106496,
+                "largest_logits_tensor_bytes": 256000,
+                "recomputed_model_layer_calls": 240,
+                "total_seconds": 0.3961304575204849,
+                "process_footprint_end_bytes": 4144238096,
+                "process_rss_end_bytes": 3861037056,
+                "process_rss_high_water_bytes": 4000645120
+              },
+              "sampling_drift": {
+                "reference_l2": 0.7922253911905143,
+                "relative_l2": 0.0,
+                "absolute_l2": 0.0,
+                "max_absolute": 0.0,
+                "cosine": 1.0
+              },
+              "sampling_rms": 0.0
+            },
+            "slabbed/sampler": {
+              "scores": [
+                -0.21875,
+                -0.0081787109375,
+                -1.0728836059570312e-06,
+                -0.46484375,
+                -0.59765625,
+                -0.009765625,
+                -0.07958984375,
+                -2.9921531677246094e-05
+              ],
+              "loss": -0.12288720905780792,
+              "stats": {
+                "forward_calls": 10,
+                "midpoint_calls": 0,
+                "vjp_calls": 10,
+                "recomputed_tokens": 72,
+                "checkpoint_peak_bytes": 25354240,
+                "checkpoint_peak_count": 10,
+                "full_kv_bank_bytes": 3145728,
+                "bounded_checkpoint_bytes": 22208512,
+                "cache_adjoint_peak_bytes": 7614464,
+                "replay_prefix_operand_bytes": 7028736,
+                "forward_seconds": 0.1064645005390048,
+                "forward_peak_mlx_bytes": 3527978976,
+                "active_after_forward_mlx_bytes": 3487734124,
+                "backward_seconds": 0.27985179144889116,
+                "peak_mlx_bytes": 3628622100,
+                "resident_mlx_bytes": 3458012972,
+                "active_end_mlx_bytes": 3458136140,
+                "allocator_cache_end_bytes": 222122776,
+                "gradient_bytes": 106496,
+                "largest_logits_tensor_bytes": 256000,
+                "recomputed_model_layer_calls": 240,
+                "total_seconds": 0.38631629198789597,
+                "process_footprint_end_bytes": 4119318032,
+                "process_rss_end_bytes": 3861102592,
+                "process_rss_high_water_bytes": 4000645120
+              },
+              "sampling_drift": {
+                "reference_l2": 0.7922253911905143,
+                "relative_l2": 0.0,
+                "absolute_l2": 0.0,
+                "max_absolute": 0.0,
+                "cosine": 1.0
+              },
+              "sampling_rms": 0.0
+            },
+            "detached_kv/sampler": {
+              "scores": [
+                -0.21875,
+                -0.0081787109375,
+                -1.0728836059570312e-06,
+                -0.46484375,
+                -0.59765625,
+                -0.009765625,
+                -0.07958984375,
+                -2.9921531677246094e-05
+              ],
+              "loss": -0.12288720905780792,
+              "stats": {
+                "forward_seconds": 0.10729091707617044,
+                "backward_seconds": 0.1559315426275134,
+                "forward_peak_mlx_bytes": 3679199450,
+                "active_after_forward_mlx_bytes": 3672650598,
+                "forward_calls": 10,
+                "recomputed_model_layer_calls": 0,
+                "recomputed_head_calls": 0,
+                "peak_mlx_bytes": 3695266850,
+                "resident_mlx_bytes": 3458012972,
+                "active_end_mlx_bytes": 3458136140,
+                "allocator_cache_end_bytes": 315368464,
+                "gradient_bytes": 106496,
+                "largest_logits_tensor_bytes": 256000,
+                "total_seconds": 0.26322245970368385,
+                "process_footprint_end_bytes": 4213493264,
+                "process_rss_end_bytes": 3862069248,
+                "process_rss_high_water_bytes": 4000645120
+              },
+              "sampling_drift": {
+                "reference_l2": 0.7922253911905143,
+                "relative_l2": 0.0,
+                "absolute_l2": 0.0,
+                "max_absolute": 0.0,
+                "cosine": 1.0
+              },
+              "sampling_rms": 0.0
+            },
+            "detached_conv/sampler": {
+              "scores": [
+                -0.21875,
+                -0.0081787109375,
+                -1.0728836059570312e-06,
+                -0.46484375,
+                -0.59765625,
+                -0.009765625,
+                -0.07958984375,
+                -2.9921531677246094e-05
+              ],
+              "loss": -0.12288720905780792,
+              "stats": {
+                "forward_seconds": 0.11133108288049698,
+                "backward_seconds": 0.15593466721475124,
+                "forward_peak_mlx_bytes": 3673187528,
+                "active_after_forward_mlx_bytes": 3664996192,
+                "forward_calls": 10,
+                "recomputed_model_layer_calls": 0,
+                "recomputed_head_calls": 0,
+                "peak_mlx_bytes": 3688639600,
+                "resident_mlx_bytes": 3458012972,
+                "active_end_mlx_bytes": 3458136140,
+                "allocator_cache_end_bytes": 310636412,
+                "gradient_bytes": 106496,
+                "largest_logits_tensor_bytes": 256000,
+                "total_seconds": 0.2672657500952482,
+                "process_footprint_end_bytes": 4208840208,
+                "process_rss_end_bytes": 3862069248,
+                "process_rss_high_water_bytes": 4000645120
+              },
+              "sampling_drift": {
+                "reference_l2": 0.7922253911905143,
+                "relative_l2": 0.0,
+                "absolute_l2": 0.0,
+                "max_absolute": 0.0,
+                "cosine": 1.0
+              },
+              "sampling_rms": 0.0
+            }
+          },
+          "comparisons": {
+            "dense/sampler": {
+              "loss_absolute": 0.015784665942192078,
+              "scores_max_absolute": 0.05859375,
+              "scores_rms": 0.026122799458969646,
+              "gradient": {
+                "reference_l2": 0.630760219260179,
+                "relative_l2": 0.10454543133444226,
+                "absolute_l2": 0.06594309919116279,
+                "max_absolute": 0.008426764979958534,
+                "cosine": 0.9947484551963865
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.20276147349526746,
+                  "relative_l2": 0.04359857065262236,
+                  "absolute_l2": 0.008840110427813234,
+                  "max_absolute": 0.001476772129535675,
+                  "cosine": 0.9990892393539227
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.47187434594398514,
+                  "relative_l2": 0.04852954261684469,
+                  "absolute_l2": 0.02289984618128434,
+                  "max_absolute": 0.004218846559524536,
+                  "cosine": 0.9989097554608941
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.09016080044470182,
+                  "relative_l2": 0.1917149233496163,
+                  "absolute_l2": 0.017285170946396058,
+                  "max_absolute": 0.0022190622985363007,
+                  "cosine": 0.9922048972366326
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.22058789827699524,
+                  "relative_l2": 0.17858382626708183,
+                  "absolute_l2": 0.039393430902519636,
+                  "max_absolute": 0.008426764979958534,
+                  "cosine": 0.9878871328215585
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.12044976098515833,
+                  "relative_l2": 0.1880908860400632,
+                  "absolute_l2": 0.022655502267012264,
+                  "max_absolute": 0.007019856944680214,
+                  "cosine": 0.9879718631175228
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.2505687629826198,
+                  "relative_l2": 0.14836621875279385,
+                  "absolute_l2": 0.03717593990129633,
+                  "max_absolute": 0.006931915879249573,
+                  "cosine": 0.9903554924520105
+                }
+              }
+            },
+            "checkpointed/sampler": {
+              "loss_absolute": 0.015784665942192078,
+              "scores_max_absolute": 0.05859375,
+              "scores_rms": 0.026122799458969646,
+              "gradient": {
+                "reference_l2": 0.630760219260179,
+                "relative_l2": 0.10454543133444226,
+                "absolute_l2": 0.06594309919116279,
+                "max_absolute": 0.008426764979958534,
+                "cosine": 0.9947484551963865
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.20276147349526746,
+                  "relative_l2": 0.04359857065262236,
+                  "absolute_l2": 0.008840110427813234,
+                  "max_absolute": 0.001476772129535675,
+                  "cosine": 0.9990892393539227
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.47187434594398514,
+                  "relative_l2": 0.04852954261684469,
+                  "absolute_l2": 0.02289984618128434,
+                  "max_absolute": 0.004218846559524536,
+                  "cosine": 0.9989097554608941
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.09016080044470182,
+                  "relative_l2": 0.1917149233496163,
+                  "absolute_l2": 0.017285170946396058,
+                  "max_absolute": 0.0022190622985363007,
+                  "cosine": 0.9922048972366326
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.22058789827699524,
+                  "relative_l2": 0.17858382626708183,
+                  "absolute_l2": 0.039393430902519636,
+                  "max_absolute": 0.008426764979958534,
+                  "cosine": 0.9878871328215585
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.12044976098515833,
+                  "relative_l2": 0.1880908860400632,
+                  "absolute_l2": 0.022655502267012264,
+                  "max_absolute": 0.007019856944680214,
+                  "cosine": 0.9879718631175228
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.2505687629826198,
+                  "relative_l2": 0.14836621875279385,
+                  "absolute_l2": 0.03717593990129633,
+                  "max_absolute": 0.006931915879249573,
+                  "cosine": 0.9903554924520105
+                }
+              }
+            },
+            "segmented/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.630760219260179,
+                "relative_l2": 3.6318320542206255e-08,
+                "absolute_l2": 2.2908151828363482e-08,
+                "max_absolute": 1.4901161193847656e-08,
+                "cosine": 0.9999999999999991
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.20276147349526746,
+                  "relative_l2": 4.566220206775979e-08,
+                  "absolute_l2": 9.258535374297624e-09,
+                  "max_absolute": 1.862645149230957e-09,
+                  "cosine": 0.9999999999999991
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.47187434594398514,
+                  "relative_l2": 4.4405526633787686e-08,
+                  "absolute_l2": 2.0953828836616776e-08,
+                  "max_absolute": 1.4901161193847656e-08,
+                  "cosine": 0.999999999999999
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.09016080044470182,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.22058789827699524,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0000000000000002
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.12044976098515833,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.2505687629826198,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 0.9999999999999998
+                }
+              }
+            },
+            "flat_snapshots/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.630760219260179,
+                "relative_l2": 3.6318320542206255e-08,
+                "absolute_l2": 2.2908151828363482e-08,
+                "max_absolute": 1.4901161193847656e-08,
+                "cosine": 0.9999999999999991
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.20276147349526746,
+                  "relative_l2": 4.566220206775979e-08,
+                  "absolute_l2": 9.258535374297624e-09,
+                  "max_absolute": 1.862645149230957e-09,
+                  "cosine": 0.9999999999999991
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.47187434594398514,
+                  "relative_l2": 4.4405526633787686e-08,
+                  "absolute_l2": 2.0953828836616776e-08,
+                  "max_absolute": 1.4901161193847656e-08,
+                  "cosine": 0.999999999999999
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.09016080044470182,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.22058789827699524,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0000000000000002
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.12044976098515833,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.2505687629826198,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 0.9999999999999998
+                }
+              }
+            },
+            "slabbed/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.630760219260179,
+                "relative_l2": 0.03808792926462063,
+                "absolute_l2": 0.024024350614118298,
+                "max_absolute": 0.015117943286895752,
+                "cosine": 0.9996478434338238
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.20276147349526746,
+                  "relative_l2": 0.046428799075103035,
+                  "absolute_l2": 0.009413971713083603,
+                  "max_absolute": 0.0014734547585248947,
+                  "cosine": 0.9998271452080303
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.47187434594398514,
+                  "relative_l2": 0.04315966525561271,
+                  "absolute_l2": 0.02036593881365359,
+                  "max_absolute": 0.015117943286895752,
+                  "cosine": 0.9998910869886475
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.09016080044470182,
+                  "relative_l2": 0.021465170420474952,
+                  "absolute_l2": 0.0019353169467919585,
+                  "max_absolute": 0.0002889859024435282,
+                  "cosine": 0.9997974489846396
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.22058789827699524,
+                  "relative_l2": 0.028390472127335586,
+                  "absolute_l2": 0.006262594577660571,
+                  "max_absolute": 0.0027153827250003815,
+                  "cosine": 0.9995993359790328
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.12044976098515833,
+                  "relative_l2": 0.01985944182630262,
+                  "absolute_l2": 0.0023920650212768068,
+                  "max_absolute": 0.0006743595004081726,
+                  "cosine": 0.9998031218444634
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.2505687629826198,
+                  "relative_l2": 0.019989523234476288,
+                  "absolute_l2": 0.005008750109475061,
+                  "max_absolute": 0.0010378025472164154,
+                  "cosine": 0.999801438606477
+                }
+              }
+            },
+            "detached_kv/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.630760219260179,
+                "relative_l2": 1.2436019117460955,
+                "absolute_l2": 0.7844146145253449,
+                "max_absolute": 0.4528307318687439,
+                "cosine": -0.5893470800804937
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.20276147349526746,
+                  "relative_l2": 1.338639439271351,
+                  "absolute_l2": 0.27142450518553773,
+                  "max_absolute": 0.036766981706023216,
+                  "cosine": -0.856238502803766
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.47187434594398514,
+                  "relative_l2": 1.3782831373810367,
+                  "absolute_l2": 0.6503764539773005,
+                  "max_absolute": 0.4528307318687439,
+                  "cosine": -0.9163627921234812
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.09016080044470182,
+                  "relative_l2": 0.9640614774191937,
+                  "absolute_l2": 0.08692055448201633,
+                  "max_absolute": 0.014152645831927657,
+                  "cosine": 0.27128169159960164
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.22058789827699524,
+                  "relative_l2": 0.9443294236219032,
+                  "absolute_l2": 0.20830764283788192,
+                  "max_absolute": 0.052294676192104816,
+                  "cosine": 0.3391629228987899
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.12044976098515833,
+                  "relative_l2": 0.9541376909996161,
+                  "absolute_l2": 0.11492565682783462,
+                  "max_absolute": 0.022745105903595686,
+                  "cosine": 0.3113375038059918
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.2505687629826198,
+                  "relative_l2": 0.9316071017899673,
+                  "absolute_l2": 0.23343163908133568,
+                  "max_absolute": 0.039917755872011185,
+                  "cosine": 0.3853977491103215
+                }
+              }
+            },
+            "detached_conv/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.630760219260179,
+                "relative_l2": 0.3810621563208037,
+                "absolute_l2": 0.24035884927266674,
+                "max_absolute": 0.15157970786094666,
+                "cosine": 0.9738769915764331
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.20276147349526746,
+                  "relative_l2": 0.42119294895330334,
+                  "absolute_l2": 0.08540170295558876,
+                  "max_absolute": 0.013247059658169746,
+                  "cosine": 0.9904330531826577
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.47187434594398514,
+                  "relative_l2": 0.4480550076495208,
+                  "absolute_l2": 0.21142566368154486,
+                  "max_absolute": 0.15157970786094666,
+                  "cosine": 0.9939598152817976
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.09016080044470182,
+                  "relative_l2": 0.15667957716550013,
+                  "absolute_l2": 0.014126356090578916,
+                  "max_absolute": 0.002472230466082692,
+                  "cosine": 0.9878914958227882
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.22058789827699524,
+                  "relative_l2": 0.21168015103638008,
+                  "absolute_l2": 0.046694079624071995,
+                  "max_absolute": 0.013819054700434208,
+                  "cosine": 0.9781998722590808
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.12044976098515833,
+                  "relative_l2": 0.11887030940784464,
+                  "absolute_l2": 0.014317900356406704,
+                  "max_absolute": 0.0030872374773025513,
+                  "cosine": 0.9937462140577905
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.2505687629826198,
+                  "relative_l2": 0.2255212968957277,
+                  "absolute_l2": 0.05650859238939863,
+                  "max_absolute": 0.007807004265487194,
+                  "cosine": 0.9751297020865096
+                }
+              }
+            },
+            "segmented/sampler vs unsegmented/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.630760219260179,
+                "relative_l2": 3.6318320542206255e-08,
+                "absolute_l2": 2.2908151828363482e-08,
+                "max_absolute": 1.4901161193847656e-08,
+                "cosine": 0.9999999999999991
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.20276147349526746,
+                  "relative_l2": 4.566220206775979e-08,
+                  "absolute_l2": 9.258535374297624e-09,
+                  "max_absolute": 1.862645149230957e-09,
+                  "cosine": 0.9999999999999991
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.47187434594398514,
+                  "relative_l2": 4.4405526633787686e-08,
+                  "absolute_l2": 2.0953828836616776e-08,
+                  "max_absolute": 1.4901161193847656e-08,
+                  "cosine": 0.999999999999999
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.09016080044470182,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.22058789827699524,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0000000000000002
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.12044976098515833,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.2505687629826198,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 0.9999999999999998
+                }
+              }
+            },
+            "flat_snapshots/sampler vs unsegmented/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.630760219260179,
+                "relative_l2": 3.6318320542206255e-08,
+                "absolute_l2": 2.2908151828363482e-08,
+                "max_absolute": 1.4901161193847656e-08,
+                "cosine": 0.9999999999999991
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.20276147349526746,
+                  "relative_l2": 4.566220206775979e-08,
+                  "absolute_l2": 9.258535374297624e-09,
+                  "max_absolute": 1.862645149230957e-09,
+                  "cosine": 0.9999999999999991
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.47187434594398514,
+                  "relative_l2": 4.4405526633787686e-08,
+                  "absolute_l2": 2.0953828836616776e-08,
+                  "max_absolute": 1.4901161193847656e-08,
+                  "cosine": 0.999999999999999
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.09016080044470182,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.22058789827699524,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0000000000000002
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.12044976098515833,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.2505687629826198,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 0.9999999999999998
+                }
+              }
+            },
+            "slabbed/sampler vs unsegmented/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.630760219260179,
+                "relative_l2": 0.03808792926462063,
+                "absolute_l2": 0.024024350614118298,
+                "max_absolute": 0.015117943286895752,
+                "cosine": 0.9996478434338238
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.20276147349526746,
+                  "relative_l2": 0.046428799075103035,
+                  "absolute_l2": 0.009413971713083603,
+                  "max_absolute": 0.0014734547585248947,
+                  "cosine": 0.9998271452080303
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.47187434594398514,
+                  "relative_l2": 0.04315966525561271,
+                  "absolute_l2": 0.02036593881365359,
+                  "max_absolute": 0.015117943286895752,
+                  "cosine": 0.9998910869886475
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.09016080044470182,
+                  "relative_l2": 0.021465170420474952,
+                  "absolute_l2": 0.0019353169467919585,
+                  "max_absolute": 0.0002889859024435282,
+                  "cosine": 0.9997974489846396
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.22058789827699524,
+                  "relative_l2": 0.028390472127335586,
+                  "absolute_l2": 0.006262594577660571,
+                  "max_absolute": 0.0027153827250003815,
+                  "cosine": 0.9995993359790328
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.12044976098515833,
+                  "relative_l2": 0.01985944182630262,
+                  "absolute_l2": 0.0023920650212768068,
+                  "max_absolute": 0.0006743595004081726,
+                  "cosine": 0.9998031218444634
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.2505687629826198,
+                  "relative_l2": 0.019989523234476288,
+                  "absolute_l2": 0.005008750109475061,
+                  "max_absolute": 0.0010378025472164154,
+                  "cosine": 0.999801438606477
+                }
+              }
+            },
+            "checkpointed/sampler vs dense/sampler": {
+              "loss_absolute": 0.0,
+              "scores_max_absolute": 0.0,
+              "scores_rms": 0.0,
+              "gradient": {
+                "reference_l2": 0.6408910332003909,
+                "relative_l2": 0.0,
+                "absolute_l2": 0.0,
+                "max_absolute": 0.0,
+                "cosine": 1.0000000000000002
+              },
+              "per_parameter": {
+                "model.layers.0.conv.in_proj.lora_a": {
+                  "reference_l2": 0.20439198651011342,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.0.conv.in_proj.lora_b": {
+                  "reference_l2": 0.4651030389968348,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0000000000000002
+                },
+                "model.layers.2.self_attn.k_proj.lora_a": {
+                  "reference_l2": 0.10259338907792658,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 0.9999999999999999
+                },
+                "model.layers.2.self_attn.k_proj.lora_b": {
+                  "reference_l2": 0.23741418248229185,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 0.9999999999999999
+                },
+                "model.layers.2.self_attn.v_proj.lora_a": {
+                  "reference_l2": 0.13189899238807695,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0
+                },
+                "model.layers.2.self_attn.v_proj.lora_b": {
+                  "reference_l2": 0.2614500978844778,
+                  "relative_l2": 0.0,
+                  "absolute_l2": 0.0,
+                  "max_absolute": 0.0,
+                  "cosine": 1.0000000000000002
+                }
+              }
+            }
+          },
+          "tolerances": {
+            "score_atol": 0.0,
+            "grad_rtol": 0.02,
+            "grad_atol": 2e-06
+          },
+          "validations": {
+            "segmented/sampler vs unsegmented/sampler": "pass",
+            "flat_snapshots/sampler vs unsegmented/sampler": "pass",
+            "slabbed/sampler vs unsegmented/sampler": "fail: ('model.layers.0.conv.in_proj.lora_a', {'reference_l2': 0.20276147349526746, 'relative_l2': 0.046428799075103035, 'absolute_l2': 0.009413971713083603, 'max_absolute': 0.0014734547585248947, 'cosine': 0.9998271452080303})",
+            "checkpointed/sampler vs dense/sampler": "pass",
+            "slabbed vs recorded sampler": "pass",
+            "detached_kv/sampler negative control": "pass",
+            "detached_conv/sampler negative control": "pass"
+          },
+          "prefix_only_embedding_row": {}
+        }
+      ]
+    }
+  ],
+  "experiment": "full_attention_kv_slabs",
+  "config": {
+    "revision": "52041852d5b5c59bfe120c075d2744ab97959d91",
+    "weights_sha256": "c03ef4d27aced0719f8989b14bb6d4f96539ffae6d96ff9cbde2a63f9f0cb6fb",
+    "config_sha256": "aeaee4c8ef68d33d042fea466a827288ebcc2de257821e3009a9cff5e694947f",
+    "lora_targets": [
+      "model.layers.0.conv.in_proj",
+      "model.layers.2.self_attn.k_proj",
+      "model.layers.2.self_attn.v_proj"
+    ],
+    "quantization": null,
+    "seed": 733,
+    "sampler_seed": 553,
+    "precision": "bf16",
+    "lora_rank": 2,
+    "lora_scale": 1.0,
+    "lora_dropout": 0.0,
+    "initial_lora_b_std": 0.005
+  },
+  "forced_completion_replay": "research/cachegrad/results/lfm3-bf16.json",
+  "system_after": {
+    "memory_pressure": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 92%",
+    "swap": "vm.swapusage: total = 3072.00M  used = 2033.06M  free = 1038.94M  (encrypted)",
+    "omlx": {
+      "default_model": "clef-flash-oQ4e",
+      "engine_pool": {
+        "model_count": 1,
+        "loaded_count": 1,
+        "final_ceiling": 102446969398,
+        "current_model_memory": 6903247021
+      }
+    }
+  }
+}

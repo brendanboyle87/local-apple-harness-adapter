@@ -1,0 +1,1 @@
+RuntimeError: unsegmented/fp32: [scaled_dot_product_attention] the vector kernels do not produce a logsumexp; the VJP path requires the full-attention kernel.
