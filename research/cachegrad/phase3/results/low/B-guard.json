@@ -1,0 +1,7 @@
+{
+  "limit_gib": 68,
+  "sample_interval_seconds": 0.5,
+  "max_sampled_physical_footprint_bytes": 9818477368,
+  "terminated": false,
+  "exit_status": 0
+}

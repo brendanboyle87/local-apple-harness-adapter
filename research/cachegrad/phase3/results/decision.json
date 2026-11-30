@@ -1,0 +1,50 @@
+{
+  "fixtures": {
+    "low": {
+      "signed_C_minus_B": 0.0041889590211212635,
+      "heldout_sign_C_minus_B": {
+        "positive": 0.007983781397342682,
+        "negative": -0.0003941366448998451
+      },
+      "kl_B": 0.011532092045420156,
+      "kl_C": 0.010597981237981708,
+      "directional_pass": true,
+      "optimizer_delta_relative_to_B": 0.06035674176695602,
+      "material_optimizer_diagnostic": false,
+      "guard_advantage_pass": false
+    },
+    "typical": {
+      "signed_C_minus_B": -0.004408461973071098,
+      "heldout_sign_C_minus_B": {
+        "positive": -0.007762431167066097,
+        "negative": 0.0010544927790760994
+      },
+      "kl_B": 0.007395704988872158,
+      "kl_C": 0.005770885549285632,
+      "directional_pass": false,
+      "optimizer_delta_relative_to_B": 0.05463287875659799,
+      "material_optimizer_diagnostic": false,
+      "guard_advantage_pass": false
+    },
+    "high": {
+      "signed_C_minus_B": -0.005146288312971592,
+      "heldout_sign_C_minus_B": {
+        "positive": -0.008693386800587177,
+        "negative": 0.0015991898253560066
+      },
+      "kl_B": 0.0010704315001746308,
+      "kl_C": 0.0007342684697642263,
+      "directional_pass": false,
+      "optimizer_delta_relative_to_B": 0.03763703949574524,
+      "material_optimizer_diagnostic": false,
+      "guard_advantage_pass": false
+    }
+  },
+  "directional_groups_passing": 1,
+  "guard_groups_passing": 0,
+  "adaptive_rules_passing_heldback": {
+    "0.2": false,
+    "0.5": false
+  },
+  "online_gate": false
+}
