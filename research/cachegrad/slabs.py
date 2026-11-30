@@ -8,8 +8,17 @@ from mlx_lm.models.cache import KVCache
 from .segmented import State
 
 
-def slabbed(problem, normalization, capture, *, use_views=False, profile_backward=False):
+def slabbed(
+    problem,
+    normalization,
+    capture,
+    *,
+    use_views=False,
+    profile_backward=False,
+    backward_transition=None,
+):
     """Use one final append-only buffer per full KV tensor, indexed by block ranges."""
+    backward_transition = backward_transition or problem.transition
     parameters = problem.parameters
     count = len(parameters)
     cache = problem.model.make_cache()
@@ -96,7 +105,7 @@ def slabbed(problem, normalization, capture, *, use_views=False, profile_backwar
             vjp_start = begin_phase()
 
         def replay(*primals):
-            after, selected = problem.transition(
+            after, selected = backward_transition(
                 primals[:count], State(primals[count:], metadata), block, normalization
             )
             return [selected, *after.tensors] if downstream is not None else [selected]

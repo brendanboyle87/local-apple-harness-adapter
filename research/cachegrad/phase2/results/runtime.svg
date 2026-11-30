@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="610" viewBox="0 0 1000 610" role="img" aria-label="Gradient step runtime">
+<rect width="1000" height="610" fill="#fff"/>
+<g font-family="system-ui, sans-serif" fill="#172330">
+<text x="32" y="45" text-anchor="start" font-size="23" font-weight="650">Gradient step runtime</text>
+<text x="32" y="73" text-anchor="start" font-size="15" font-weight="400">Archived LFM3 · rank 32 · medians of warmed repetitions</text>
+<line x1="225.0" y1="116" x2="225.0" y2="480" stroke="#e2e8ee"/>
+<text x="225.0" y="503" text-anchor="middle" font-size="13" font-weight="400">0</text>
+<line x1="343.3333333333333" y1="116" x2="343.3333333333333" y2="480" stroke="#e2e8ee"/>
+<text x="343.3333333333333" y="503" text-anchor="middle" font-size="13" font-weight="400">5</text>
+<line x1="461.66666666666663" y1="116" x2="461.66666666666663" y2="480" stroke="#e2e8ee"/>
+<text x="461.66666666666663" y="503" text-anchor="middle" font-size="13" font-weight="400">10</text>
+<line x1="580.0" y1="116" x2="580.0" y2="480" stroke="#e2e8ee"/>
+<text x="580.0" y="503" text-anchor="middle" font-size="13" font-weight="400">15</text>
+<line x1="698.3333333333333" y1="116" x2="698.3333333333333" y2="480" stroke="#e2e8ee"/>
+<text x="698.3333333333333" y="503" text-anchor="middle" font-size="13" font-weight="400">20</text>
+<line x1="816.6666666666666" y1="116" x2="816.6666666666666" y2="480" stroke="#e2e8ee"/>
+<text x="816.6666666666666" y="503" text-anchor="middle" font-size="13" font-weight="400">25</text>
+<line x1="935.0" y1="116" x2="935.0" y2="480" stroke="#e2e8ee"/>
+<text x="935.0" y="503" text-anchor="middle" font-size="13" font-weight="400">30</text>
+<text x="580.0" y="526" text-anchor="middle" font-size="15" font-weight="400">Synchronized forward + backward (seconds)</text>
+<text x="32" y="169" text-anchor="start" font-size="15" font-weight="550">Short · 1,436 / 69</text>
+<rect x="225" y="116" width="31.00" height="13" fill="#646b77"/>
+<text x="262.9966864497401" y="127" text-anchor="start" font-size="12" font-weight="400">1.31</text>
+<rect x="225" y="133" width="30.26" height="13" fill="#8095a8"/>
+<text x="262.2638747550858" y="144" text-anchor="start" font-size="12" font-weight="400">1.28</text>
+<rect x="225" y="150" width="79.77" height="13" fill="#22678a"/>
+<text x="311.7698958471107" y="161" text-anchor="start" font-size="12" font-weight="400">3.37</text>
+<rect x="225" y="167" width="113.32" height="13" fill="#aa571f"/>
+<text x="345.3178701534246" y="178" text-anchor="start" font-size="12" font-weight="400">4.79</text>
+<rect x="225" y="184" width="123.43" height="13" fill="#10796a"/>
+<text x="355.4286784197514" y="195" text-anchor="start" font-size="12" font-weight="400">5.22</text>
+<text x="32" y="292" text-anchor="start" font-size="15" font-weight="550">Median · 2,637 / 192</text>
+<rect x="225" y="239" width="60.76" height="13" fill="#646b77"/>
+<text x="292.7646567633686" y="250" text-anchor="start" font-size="12" font-weight="400">2.57</text>
+<rect x="225" y="256" width="58.99" height="13" fill="#8095a8"/>
+<text x="290.98708301829174" y="267" text-anchor="start" font-size="12" font-weight="400">2.49</text>
+<rect x="225" y="273" width="210.95" height="13" fill="#22678a"/>
+<text x="442.95102926995605" y="284" text-anchor="start" font-size="12" font-weight="400">8.91</text>
+<rect x="225" y="290" width="293.85" height="13" fill="#aa571f"/>
+<text x="525.8496007213059" y="301" text-anchor="start" font-size="12" font-weight="400">12.42</text>
+<rect x="225" y="307" width="312.28" height="13" fill="#10796a"/>
+<text x="544.2804419157717" y="318" text-anchor="start" font-size="12" font-weight="400">13.19</text>
+<text x="32" y="415" text-anchor="start" font-size="15" font-weight="550">Upper · 4,433 / 377</text>
+<rect x="225" y="362" width="110.14" height="13" fill="#646b77"/>
+<text x="342.13958375761285" y="373" text-anchor="start" font-size="12" font-weight="400">4.65</text>
+<rect x="225" y="379" width="105.48" height="13" fill="#8095a8"/>
+<text x="337.47905011475086" y="390" text-anchor="start" font-size="12" font-weight="400">4.46</text>
+<rect x="225" y="396" width="472.45" height="13" fill="#22678a"/>
+<text x="704.4541467477877" y="407" text-anchor="start" font-size="12" font-weight="400">19.96</text>
+<rect x="225" y="413" width="580.50" height="13" fill="#aa571f"/>
+<text x="812.4986461998584" y="424" text-anchor="start" font-size="12" font-weight="400">24.53</text>
+<rect x="225" y="430" width="611.56" height="13" fill="#10796a"/>
+<text x="843.5555248746338" y="441" text-anchor="start" font-size="12" font-weight="400">25.84</text>
+<rect x="225" y="447" width="517.13" height="13" fill="#6a4d8a"/>
+<text x="749.1302587566897" y="458" text-anchor="start" font-size="12" font-weight="400">21.85</text>
+<rect x="32" y="539" width="13" height="13" fill="#646b77"/>
+<text x="52" y="550" text-anchor="start" font-size="13" font-weight="400">Dense checkpointed, matched fallback</text>
+<rect x="352" y="539" width="13" height="13" fill="#8095a8"/>
+<text x="372" y="550" text-anchor="start" font-size="13" font-weight="400">Dense checkpointed, native</text>
+<rect x="672" y="539" width="13" height="13" fill="#22678a"/>
+<text x="692" y="550" text-anchor="start" font-size="13" font-weight="400">Cached autodiff</text>
+<rect x="32" y="564" width="13" height="13" fill="#aa571f"/>
+<text x="52" y="575" text-anchor="start" font-size="13" font-weight="400">Shared KV replay</text>
+<rect x="352" y="564" width="13" height="13" fill="#10796a"/>
+<text x="372" y="575" text-anchor="start" font-size="13" font-weight="400">Shared KV + layer checkpointing</text>
+<rect x="672" y="564" width="13" height="13" fill="#6a4d8a"/>
+<text x="692" y="575" text-anchor="start" font-size="13" font-weight="400">Cached + layer checkpointing (upper)</text>
+</g></svg>

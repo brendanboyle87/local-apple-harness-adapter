@@ -2,6 +2,7 @@
 
 CacheGrad tests whether MLX can backpropagate through the same cache transitions used to generate tokens, while retaining less intermediate state. Each block reads a cache and writes a new one. During backward, a block receives gradients from its own scores and from later blocks that read its cache. Replaying the blocks recovers intermediates that were discarded after forward. A cache can give exactly the right scores even when detaching it prevents the prompt from getting credit.
 
+- [Phase 2 investigation](phase2/README.md)
 - [Phase 1 results and decision](results/README.md)
 - [Shared full-attention KV experiment](slab-experiment.md)
 - [Backward allocation and direct KV views](backward-profile.md)

@@ -1,0 +1,22 @@
+{
+  "short": {
+    "path": "runs/lfm3-breadth/training/group-0040/adapter/adapters.safetensors",
+    "sha256": "275663f39ee65986a85d5b952af2d6acfe954d27d7ead124fc5047760eff3e5d",
+    "bytes": 131783541
+  },
+  "median": {
+    "path": "runs/lfm3-breadth/training/group-0040/adapter/adapters.safetensors",
+    "sha256": "275663f39ee65986a85d5b952af2d6acfe954d27d7ead124fc5047760eff3e5d",
+    "bytes": 131783541
+  },
+  "upper": {
+    "path": "runs/lfm3-breadth/training/group-0022/adapter/adapters.safetensors",
+    "sha256": "9573ac007120fde4921fbbde53f00682f9f2d83c930d54f84865a0d275b31105",
+    "bytes": 131783541
+  },
+  "prefix_partner": {
+    "path": "runs/lfm3-breadth/training/group-0040/adapter/adapters.safetensors",
+    "sha256": "275663f39ee65986a85d5b952af2d6acfe954d27d7ead124fc5047760eff3e5d",
+    "bytes": 131783541
+  }
+}

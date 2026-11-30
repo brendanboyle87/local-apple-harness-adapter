@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="610" viewBox="0 0 1000 610" role="img" aria-label="Gradient step peak allocator memory">
+<rect width="1000" height="610" fill="#fff"/>
+<g font-family="system-ui, sans-serif" fill="#172330">
+<text x="32" y="45" text-anchor="start" font-size="23" font-weight="650">Gradient step peak allocator memory</text>
+<text x="32" y="73" text-anchor="start" font-size="15" font-weight="400">Archived LFM3 · rank 32 · medians of warmed repetitions</text>
+<line x1="225.0" y1="116" x2="225.0" y2="480" stroke="#e2e8ee"/>
+<text x="225.0" y="503" text-anchor="middle" font-size="13" font-weight="400">0</text>
+<line x1="296.0" y1="116" x2="296.0" y2="480" stroke="#e2e8ee"/>
+<text x="296.0" y="503" text-anchor="middle" font-size="13" font-weight="400">5</text>
+<line x1="367.0" y1="116" x2="367.0" y2="480" stroke="#e2e8ee"/>
+<text x="367.0" y="503" text-anchor="middle" font-size="13" font-weight="400">10</text>
+<line x1="438.0" y1="116" x2="438.0" y2="480" stroke="#e2e8ee"/>
+<text x="438.0" y="503" text-anchor="middle" font-size="13" font-weight="400">15</text>
+<line x1="509.0" y1="116" x2="509.0" y2="480" stroke="#e2e8ee"/>
+<text x="509.0" y="503" text-anchor="middle" font-size="13" font-weight="400">20</text>
+<line x1="580.0" y1="116" x2="580.0" y2="480" stroke="#e2e8ee"/>
+<text x="580.0" y="503" text-anchor="middle" font-size="13" font-weight="400">25</text>
+<line x1="651.0" y1="116" x2="651.0" y2="480" stroke="#e2e8ee"/>
+<text x="651.0" y="503" text-anchor="middle" font-size="13" font-weight="400">30</text>
+<line x1="722.0" y1="116" x2="722.0" y2="480" stroke="#e2e8ee"/>
+<text x="722.0" y="503" text-anchor="middle" font-size="13" font-weight="400">35</text>
+<line x1="793.0" y1="116" x2="793.0" y2="480" stroke="#e2e8ee"/>
+<text x="793.0" y="503" text-anchor="middle" font-size="13" font-weight="400">40</text>
+<line x1="864.0" y1="116" x2="864.0" y2="480" stroke="#e2e8ee"/>
+<text x="864.0" y="503" text-anchor="middle" font-size="13" font-weight="400">45</text>
+<line x1="935.0" y1="116" x2="935.0" y2="480" stroke="#e2e8ee"/>
+<text x="935.0" y="503" text-anchor="middle" font-size="13" font-weight="400">50</text>
+<text x="580.0" y="526" text-anchor="middle" font-size="15" font-weight="400">Peak active MLX allocation (GiB)</text>
+<text x="32" y="169" text-anchor="start" font-size="15" font-weight="550">Short · 1,436 / 69</text>
+<rect x="225" y="116" width="64.32" height="13" fill="#646b77"/>
+<text x="296.32404661104084" y="127" text-anchor="start" font-size="12" font-weight="400">4.53</text>
+<rect x="225" y="133" width="65.30" height="13" fill="#8095a8"/>
+<text x="297.29791678003966" y="144" text-anchor="start" font-size="12" font-weight="400">4.60</text>
+<rect x="225" y="150" width="157.75" height="13" fill="#22678a"/>
+<text x="389.74613681435585" y="161" text-anchor="start" font-size="12" font-weight="400">11.11</text>
+<rect x="225" y="167" width="134.63" height="13" fill="#aa571f"/>
+<text x="366.62924073599277" y="178" text-anchor="start" font-size="12" font-weight="400">9.48</text>
+<rect x="225" y="184" width="67.46" height="13" fill="#10796a"/>
+<text x="299.46217584386466" y="195" text-anchor="start" font-size="12" font-weight="400">4.75</text>
+<text x="32" y="292" text-anchor="start" font-size="15" font-weight="550">Median · 2,637 / 192</text>
+<rect x="225" y="239" width="74.38" height="13" fill="#646b77"/>
+<text x="306.38418711945417" y="250" text-anchor="start" font-size="12" font-weight="400">5.24</text>
+<rect x="225" y="256" width="74.27" height="13" fill="#8095a8"/>
+<text x="306.27063412815335" y="267" text-anchor="start" font-size="12" font-weight="400">5.23</text>
+<rect x="225" y="273" width="315.71" height="13" fill="#22678a"/>
+<text x="547.7054213315248" y="284" text-anchor="start" font-size="12" font-weight="400">22.23</text>
+<rect x="225" y="290" width="170.08" height="13" fill="#aa571f"/>
+<text x="402.07630511336026" y="301" text-anchor="start" font-size="12" font-weight="400">11.98</text>
+<rect x="225" y="307" width="73.71" height="13" fill="#10796a"/>
+<text x="305.71265683174136" y="318" text-anchor="start" font-size="12" font-weight="400">5.19</text>
+<text x="32" y="415" text-anchor="start" font-size="15" font-weight="550">Upper · 4,433 / 377</text>
+<rect x="225" y="362" width="103.15" height="13" fill="#646b77"/>
+<text x="335.15225963518026" y="373" text-anchor="start" font-size="12" font-weight="400">7.26</text>
+<rect x="225" y="379" width="102.73" height="13" fill="#8095a8"/>
+<text x="334.73106968253853" y="390" text-anchor="start" font-size="12" font-weight="400">7.23</text>
+<rect x="225" y="396" width="653.51" height="13" fill="#22678a"/>
+<text x="885.5115508880466" y="407" text-anchor="start" font-size="12" font-weight="400">46.02</text>
+<rect x="225" y="413" width="181.75" height="13" fill="#aa571f"/>
+<text x="413.7455760069191" y="424" text-anchor="start" font-size="12" font-weight="400">12.80</text>
+<rect x="225" y="430" width="80.12" height="13" fill="#10796a"/>
+<text x="312.11710193157194" y="441" text-anchor="start" font-size="12" font-weight="400">5.64</text>
+<rect x="225" y="447" width="430.88" height="13" fill="#6a4d8a"/>
+<text x="662.8834120135755" y="458" text-anchor="start" font-size="12" font-weight="400">30.34</text>
+<line x1="728.5888" y1="109" x2="728.5888" y2="480" stroke="#bec5ce" stroke-dasharray="4 4"/>
+<text x="728.5888" y="100" text-anchor="middle" font-size="12" font-weight="400">Historical envelope 35.464 GiB</text>
+<rect x="32" y="539" width="13" height="13" fill="#646b77"/>
+<text x="52" y="550" text-anchor="start" font-size="13" font-weight="400">Dense checkpointed, matched fallback</text>
+<rect x="352" y="539" width="13" height="13" fill="#8095a8"/>
+<text x="372" y="550" text-anchor="start" font-size="13" font-weight="400">Dense checkpointed, native</text>
+<rect x="672" y="539" width="13" height="13" fill="#22678a"/>
+<text x="692" y="550" text-anchor="start" font-size="13" font-weight="400">Cached autodiff</text>
+<rect x="32" y="564" width="13" height="13" fill="#aa571f"/>
+<text x="52" y="575" text-anchor="start" font-size="13" font-weight="400">Shared KV replay</text>
+<rect x="352" y="564" width="13" height="13" fill="#10796a"/>
+<text x="372" y="575" text-anchor="start" font-size="13" font-weight="400">Shared KV + layer checkpointing</text>
+<rect x="672" y="564" width="13" height="13" fill="#6a4d8a"/>
+<text x="692" y="575" text-anchor="start" font-size="13" font-weight="400">Cached + layer checkpointing (upper)</text>
+</g></svg>

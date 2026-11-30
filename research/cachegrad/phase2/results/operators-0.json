@@ -1,0 +1,96 @@
+{
+  "software": {
+    "mlx": "0.32.5",
+    "mlx-metal": "0.32.5",
+    "mlx-lm": "0.32.3.dev28+ge2b5bbd3b",
+    "numpy": "2.5.5",
+    "transformers": "5.24.1",
+    "huggingface-hub": "2.4.0"
+  },
+  "mlx_lm_source": {
+    "url": "https://github.com/ml-explore/mlx-lm.git",
+    "vcs_info": {
+      "vcs": "git",
+      "commit_id": "e2b5bbd3bd9d186dea895e60802aa765e70b9d93",
+      "requested_revision": "e2b5bbd3bd9d186dea895e60802aa765e70b9d93"
+    }
+  },
+  "harness_commit": "9037818c00b048ea63412125daf667d63b14b217",
+  "python": "3.12.15",
+  "macos": "ProductName:\t\tmacOS\nProductVersion:\t\t26.6.2\nBuildVersion:\t\t25G83",
+  "hardware": "Mac16,9\n137438953472\nApple M4 Max",
+  "sdpa_vjp_fallback": "0",
+  "system_before": {
+    "memory_pressure": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 94%",
+    "swap": "vm.swapusage: total = 3072.00M  used = 2033.06M  free = 1038.94M  (encrypted)",
+    "omlx": {
+      "default_model": "clef-flash-oQ4e",
+      "engine_pool": {
+        "model_count": 1,
+        "loaded_count": 1,
+        "final_ceiling": 105322189366,
+        "current_model_memory": 6903247021
+      }
+    }
+  },
+  "system_after": {
+    "memory_pressure": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 91%",
+    "swap": "vm.swapusage: total = 3072.00M  used = 2033.06M  free = 1038.94M  (encrypted)",
+    "omlx": {
+      "default_model": "clef-flash-oQ4e",
+      "engine_pool": {
+        "model_count": 1,
+        "loaded_count": 1,
+        "final_ceiling": 101531669046,
+        "current_model_memory": 6903247021
+      }
+    }
+  },
+  "block": [
+    768,
+    1023
+  ],
+  "operators": {
+    "conv": {
+      "layer": 0,
+      "entry": 3475059988,
+      "forward_active": 3499244818,
+      "forward_peak": 3499244818,
+      "peak": 3510830346,
+      "input_payload": 1044480,
+      "cache_payload": 24576,
+      "gradient_payload": 1134592
+    },
+    "mlp": {
+      "layer": 0,
+      "entry": 3475027220,
+      "forward_active": 3499914520,
+      "forward_peak": 3499914520,
+      "peak": 3515102488,
+      "input_payload": 1044480,
+      "cache_payload": 0,
+      "gradient_payload": 1044480
+    },
+    "full_attention": {
+      "layer": 2,
+      "entry": 3480302868,
+      "forward_active": 3508413636,
+      "forward_peak": 3508413636,
+      "peak": 3583825392,
+      "input_payload": 1044480,
+      "cache_payload": 1572864,
+      "gradient_payload": 2658304
+    },
+    "sliding_attention": {
+      "layer": 4,
+      "entry": 3482432788,
+      "forward_active": 3507038456,
+      "forward_peak": 3507038456,
+      "peak": 3528144550,
+      "input_payload": 1044480,
+      "cache_payload": 1046528,
+      "gradient_payload": 2091008
+    }
+  },
+  "cotangent_scalar": 0.001
+}

@@ -156,13 +156,14 @@ class Problem:
         resident = mx.get_active_memory()
         mx.reset_peak_memory()
         try:
-            if method in ("slabbed", "slab_views"):
+            if method in ("slabbed", "slab_views", "slab_depth"):
                 scores, gradients, timing = slabbed(
                     self,
                     normalization,
                     capture,
-                    use_views=method == "slab_views",
+                    use_views=method != "slabbed",
                     profile_backward=profile_backward,
+                    backward_transition=self.depth_transition if method == "slab_depth" else None,
                 )
             elif method in ("segmented", "flat_snapshots"):
 
@@ -240,7 +241,7 @@ class Problem:
                     * self.model.args.hidden_size
                     * dtype_bytes
                 )
-            if method in ("segmented", "flat_snapshots", "slabbed", "slab_views"):
+            if method in ("segmented", "flat_snapshots", "slabbed", "slab_views", "slab_depth"):
                 stats["recomputed_model_layer_calls"] = len(self.model.layers) * (
                     stats["midpoint_calls"] + stats["vjp_calls"]
                 )
