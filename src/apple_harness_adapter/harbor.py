@@ -24,7 +24,7 @@ from safeagents.guard import Config
 from .endpoint import ContextBudgetExhausted, chat_completion
 from .safe_agents import SafetyAudit, TrainingScanner
 from .telemetry import ATTEMPT, RELAY_ID, AttemptTelemetry
-from .trace import Rollout, Turn
+from .trace import InklingPiRollout, Rollout, Turn
 
 PI_VERSION = "1.5.2"
 OPENCODE_VERSION = "1.18.30"
@@ -204,7 +204,9 @@ class OfflineOpenCode(OfflineRelay, OpenCode):
         )
 
 
-def training_rollout(result, blocked_tool_calls: int = 0) -> Rollout:
+def training_rollout(
+    result, blocked_tool_calls: int = 0, *, rollout_type: type[Rollout] = Rollout
+) -> Rollout:
     if not result.ok or result.reward is None or not result.trainable:
         raise RuntimeError(
             f"Harbor rollout {result.trial_name} failed: {result.error or result.findings}"
@@ -225,7 +227,7 @@ def training_rollout(result, blocked_tool_calls: int = 0) -> Rollout:
         or sum(len(turn.completion_token_ids) for turn in turns) != result.n_trainable_tokens
     ):
         raise RuntimeError(f"Incomplete trainable token accounting in {result.trial_name}")
-    return Rollout(
+    return rollout_type(
         result.task_name,
         tuple(turns),
         result.reward,
@@ -236,9 +238,12 @@ def training_rollout(result, blocked_tool_calls: int = 0) -> Rollout:
     )
 
 
-async def collect_harbor(policy, args, trials_dir, save_attempt, task) -> list[Rollout]:
+async def collect_harbor(
+    policy, args, trials_dir, save_attempt, task, *, previous_rollouts=(), save_collected=None
+) -> list[Rollout]:
     harness_name = getattr(args, "harness", DEFAULT_HARNESS)
     harness = HARNESSES[harness_name]
+    rollout_type = InklingPiRollout if getattr(policy, "backend", None) == "inkling-pi" else Rollout
     safety_attempt = ContextVar("safety_attempt")
     config = Config(scanner=TrainingScanner()) if args.safe_agents != "off" else None
 
@@ -314,7 +319,7 @@ async def collect_harbor(policy, args, trials_dir, save_attempt, task) -> list[R
             telemetry.record_endpoint(measurement)
 
     memory = None
-    if getattr(args, "collect_only", False):
+    if getattr(args, "collect_only", False) or rollout_type is InklingPiRollout:
         import mlx.core as memory
 
     with offline_docker():
@@ -338,8 +343,8 @@ async def collect_harbor(policy, args, trials_dir, save_attempt, task) -> list[R
         ) as client:
             reset = CAPTURE_CLIENT.set(client)
             try:
-                rollouts = []
-                for attempt in range(args.attempts):
+                rollouts = list(previous_rollouts)
+                for attempt in range(len(rollouts), args.attempts):
                     audit = SafetyAudit(args.safe_agents)
                     attempt_token = safety_attempt.set(audit)
                     telemetry = (
@@ -398,11 +403,15 @@ async def collect_harbor(policy, args, trials_dir, save_attempt, task) -> list[R
                             raise RuntimeError(
                                 f"SafeAgents failed in {result.trial_name}: {audit.error}"
                             )
-                        rollout = training_rollout(result, audit.blocked_tool_calls)
+                        rollout = training_rollout(
+                            result, audit.blocked_tool_calls, rollout_type=rollout_type
+                        )
                         record["effective_reward"] = rollout.reward
                         rollouts.append(rollout)
                     finally:
                         save_attempt(attempt, record)
+                    if save_collected is not None:
+                        save_collected(rollouts)
                 return rollouts
             finally:
                 CAPTURE_CLIENT.reset(reset)

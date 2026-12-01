@@ -1,6 +1,6 @@
 import pytest
 
-from apple_harness_adapter.trace import Rollout, Turn, group_advantages
+from apple_harness_adapter.trace import InklingPiRollout, Rollout, Turn, group_advantages
 
 
 def test_turn_preserves_the_prompt_boundary():
@@ -29,3 +29,13 @@ def test_group_uses_correctness_and_success_only_efficiency():
     assert sum(advantages) == pytest.approx(0)
     with pytest.raises(ValueError, match="same task"):
         group_advantages([failure, Rollout("other", (turn,), 0, 0)])
+
+
+def test_released_inkling_reward_counts_tokens_across_turns():
+    turn = Turn((0,), (1,) * 32_768, (-0.1,) * 32_768, 1.0)
+    turns = (turn, turn, turn)
+    assert InklingPiRollout("task", turns, 1, 15).reward == pytest.approx(0.85)
+    assert InklingPiRollout("task", turns, 1, 31).reward == pytest.approx(0.8)
+    assert InklingPiRollout("task", (turn,), 1, 0).reward == pytest.approx(1.0)
+    assert InklingPiRollout("task", turns, 0.5, 0).reward == 0.5
+    assert InklingPiRollout("task", turns, 1, 0, blocked_tool_calls=1).reward == 0.0

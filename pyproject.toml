@@ -23,7 +23,7 @@ apple-harness = "apple_harness_adapter.cli:main"
 dev = ["pytest>=8,<10", "ruff>=0.15,<0.16"]
 
 [tool.uv.sources]
-mlx-lm = { git = "https://github.com/ml-explore/mlx-lm.git", rev = "e2b5bbd3bd9d186dea895e60802aa765e70b9d93" }
+mlx-lm = { git = "https://github.com/ml-explore/mlx-lm.git", rev = "de9a97b3080b56a8f8de5846c0562c7a84ffba85" }
 openenv = { git = "https://github.com/openenv/OpenEnv.git", rev = "3659dc73eb8114724209e642eee749cd94348ce3" }
 safeagents = { git = "https://github.com/huggingface/safeagents.git", rev = "dcf38e0a911d6e6a53966d46ecf1d9d6b86e3c01" }
 

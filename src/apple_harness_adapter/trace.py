@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from math import isfinite, sqrt
 from statistics import fmean
+from typing import ClassVar
 
 
 @dataclass(frozen=True)
@@ -40,6 +41,12 @@ class Rollout:
     correctness: float
     tool_calls: int
     blocked_tool_calls: int = 0
+    tool_budget: ClassVar[int] = 15
+    length_penalty: ClassVar[float] = 0.0
+
+    @property
+    def sampled_tokens(self) -> int:
+        return sum(len(turn.completion_token_ids) for turn in self.turns)
 
     @property
     def reward(self) -> float:
@@ -49,8 +56,16 @@ class Rollout:
             raise ValueError("Tool-call counts cannot be negative")
         if self.blocked_tool_calls:
             return 0.0
-        efficiency = max(0.0, 1.0 - self.tool_calls / 15)
-        return self.correctness + (0.1 * efficiency if self.correctness == 1 else 0)
+        if self.correctness != 1:
+            return self.correctness
+        efficiency = max(0.0, 1.0 - self.tool_calls / self.tool_budget)
+        length_cost = self.length_penalty * min(1.0, self.sampled_tokens / 65_536)
+        return self.correctness + 0.1 * efficiency - length_cost
+
+
+class InklingPiRollout(Rollout):
+    tool_budget = 30
+    length_penalty = 0.2
 
 
 def group_advantages(rollouts: list[Rollout]) -> list[float]:

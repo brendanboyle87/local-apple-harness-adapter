@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "hardware": {
+    "chip": "Apple M4 Max",
+    "unified_memory_gib": 128
+  },
+  "runtime": {
+    "mlx": "0.32.4",
+    "mlx_lm_revision": "de9a97b3080b56a8f8de5846c0562c7a84ffba85",
+    "harbor": "0.25.0",
+    "pi": "1.5.2"
+  },
+  "recipe": {
+    "backend": "inkling-pi",
+    "model": "mlx-community/Inkling-2-Mini-4bit",
+    "revision": "9c0e2960609ba7cb40daf92c6f7bf8ed56e1dd62",
+    "harness": "pi",
+    "rank": 32,
+    "seed": 42,
+    "temperature": 1.0,
+    "attempts": 2,
+    "learning_rate": 2e-05,
+    "max_logprob_drift": 0.2,
+    "max_context": 16384,
+    "max_output": 4096,
+    "max_turns": 50,
+    "effort": "high",
+    "reward_key": "correctness,reward",
+    "safe_agents": "enforce",
+    "gradient_checkpointing": true,
+    "score_block_size": 1,
+    "reuse_inkling_prefill": true,
+    "inkling_cache_journal": true,
+    "inkling_shared_prompt_backward": true
+  },
+  "released_inputs": {
+    "recipe_revision": "51eba78146938c1a4154845f05de147468454e28",
+    "dataset_revision": "24e4ce50aeb68d33563f219613028c06c38591d2",
+    "tasks": [
+      {
+        "task": "tasksmith-74f059424102",
+        "locally_verified_bundle_sha256": "1b266e5ccb0b70b374b2e238352e67f7e08143cadbdac0c1bd2f57eb05391d05",
+        "files_checked": 809,
+        "instruction_matches": true,
+        "released_files_differing": [],
+        "network_mode": "no-network"
+      },
+      {
+        "task": "tasksmith-2e594e91712a",
+        "locally_verified_bundle_sha256": "3518cb5b8d75853eedc381b6e4b23acba83018ccdb353b0e400d3d4f10815bcb",
+        "files_checked": 54,
+        "instruction_matches": true,
+        "released_files_differing": [],
+        "network_mode": "no-network"
+      }
+    ]
+  },
+  "prepared_task_id_order": [
+    "tasksmith-2e594e91712a",
+    "tasksmith-584e4c2811de",
+    "tasksmith-74f059424102",
+    "tasksmith-87ce453762d0",
+    "tasksmith-935610dc9283",
+    "tasksmith-a9cb6b87c28d",
+    "tasksmith-ae872f5c3953",
+    "tasksmith-ca08ab4caec6",
+    "tasksmith-eb64d1312ca8"
+  ],
+  "original_matching_group": {
+    "collection_seconds": 799.16,
+    "optimization_seconds": 7072.29
+  },
+  "matched_independent_one_token_replay": {
+    "optimization_seconds": 3519.7133026206866,
+    "sampled_tokens": 12283,
+    "maximum_score_drift_nats": 0.0
+  },
+  "matched_shared_prompt_replay": {
+    "optimization_seconds": 2337.253913499415,
+    "peak_mlx_gib": 62.32558908872306,
+    "maximum_score_drift_nats": 0.0,
+    "lora_difference": {
+      "cosine": 0.990220588404219,
+      "relative_l2_vs_reference": 0.13985366918635161,
+      "max_abs": 3.997738167527132e-05
+    }
+  },
+  "live_pilot": {
+    "wall_seconds": 3198.2369767082855,
+    "groups": [
+      {
+        "task": "tasksmith-74f059424102",
+        "turns": [
+          20,
+          5
+        ],
+        "sampled_tokens": 12283,
+        "correctness": [
+          1.0,
+          0.0
+        ],
+        "effective_rewards": [
+          1.009209187825521,
+          0.0
+        ],
+        "updated": true,
+        "collection_seconds": 551.09,
+        "optimization_seconds": 2442.02,
+        "checkpoint_seconds": 0.04,
+        "group_seconds": 2993.2,
+        "collection_peak_mlx_gib": 30.599,
+        "optimization_peak_mlx_gib": 62.275,
+        "max_logprob_drift": 0.0,
+        "projections_updated": 96
+      },
+      {
+        "task": "tasksmith-2e594e91712a",
+        "turns": [
+          6,
+          8
+        ],
+        "sampled_tokens": 2212,
+        "correctness": [
+          0.0,
+          0.0
+        ],
+        "effective_rewards": [
+          0.0,
+          0.0
+        ],
+        "updated": false,
+        "collection_seconds": 196.38,
+        "optimization_seconds": 0.0,
+        "checkpoint_seconds": 0.02,
+        "group_seconds": 196.43,
+        "collection_peak_mlx_gib": 31.004,
+        "optimization_peak_mlx_gib": 0.0
+      }
+    ],
+    "first_group_score_difference_upper_bound_nats": 0.0,
+    "first_group_lora_difference": {
+      "cosine": 0.9914453360093748,
+      "relative_l2_vs_reference": 0.13080229505482363,
+      "max_abs": 3.9962385926628485e-05
+    },
+    "first_group_local_checkpoint_hashes": {
+      "adapter/adapters.safetensors": {
+        "bytes": 53501428,
+        "sha256": "cf302a316b7749970264a67d36ef63c166b2509dd72739b9b665d1f8f42ffb20"
+      },
+      "training.safetensors": {
+        "bytes": 107003980,
+        "sha256": "b295d3b721df4301869674f6066ee494e73a9880fff28b57b3206f4c6d34fc33"
+      }
+    }
+  }
+}

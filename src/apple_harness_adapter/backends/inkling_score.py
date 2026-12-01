@@ -1,6 +1,6 @@
 """Differentiate Inkling turns with the sampler's prefill and blocked decode."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from copy import copy
 from dataclasses import dataclass
 from math import isfinite, isqrt
@@ -79,15 +79,39 @@ class _CacheState:
             _set_visit_state(visit, kv, conv)
 
 
+class PromptPrefix:
+    """Retain one completed, full-size prefill boundary while weights stay fixed."""
+
+    def __init__(self, step_size: int):
+        self.step_size = step_size
+        self.tokens = ()
+        self.state = None
+
+    def match(self, prompt):
+        size = len(self.tokens)
+        if self.state is not None and size < len(prompt) and tuple(prompt[:size]) == self.tokens:
+            return size, self.state
+        return 0, None
+
+    def remember(self, prompt, end: int, state: _CacheState):
+        if end and end < len(prompt) and end % self.step_size == 0:
+            self.tokens = tuple(prompt[:end])
+            # A live rolling cache may overwrite the array wrappers after a callback.
+            self.state = _CacheState(
+                {name: mx.array(value) for name, value in state.tensors.items()}, state.metadata
+            )
+
+
 class CachedTurn:
     """Materialize cache boundaries and recompute each segment during backward."""
 
-    def __init__(self, policy, turn: Turn, block_size: int):
+    def __init__(self, policy, turn: Turn, block_size: int, *, prefill: PromptPrefix | None = None):
         if block_size < 1:
             raise ValueError("Cached scoring requires a positive completion block size")
         self.model = policy.model
         self.parameters = tree_flatten(self.model.trainable_parameters(), destination={})
         self.turn = turn
+        self.prefill = prefill
         self.input_ids = mx.array(turn.input_ids[:-1])[None, :]
         start = len(turn.prompt_token_ids) - 1
         self.spans = [
@@ -113,7 +137,7 @@ class CachedTurn:
             logprobs = chosen - mx.logsumexp(logprobs, axis=-1)
         return _CacheState.capture(cache), logprobs
 
-    def _vjp(self, before, after, span, cache_grad, advantage):
+    def _vjp(self, before, after, span, cache_grad, advantage, *, checkpoint_layers=True):
         parameters = self.parameters
         names = list(parameters)
         cache_names = list(before.tensors)
@@ -136,7 +160,7 @@ class CachedTurn:
             # At the on-policy step, d(-A * exp(logp - stop_gradient(logp)))/d(logp) = -A.
             cotangents.append(mx.full((len(targets),), -advantage, mx.float32))
         try:
-            with _checkpoint_cached_layers():
+            with _checkpoint_cached_layers() if checkpoint_layers else nullcontext():
                 _, gradients = mx.vjp(
                     forward, [*parameters.values(), *before.tensors.values()], cotangents
                 )
@@ -147,17 +171,36 @@ class CachedTurn:
     def _forward(self, stride):
         state = _CacheState.capture(self.model.make_cache())
         checkpoints, scores = [], []
-        for index, span in enumerate(self.spans):
-            if index % stride == 0:
+        prompt = self.turn.prompt_token_ids
+        skip = 0
+        if self.prefill is not None:
+            prefix_tokens, prefix_state = self.prefill.match(prompt)
+            if prefix_state is not None:
+                # Cached values skip a forward prefill. The initial checkpoint still
+                # causes the original prompt operations to be differentiated.
+                checkpoints.append((0, state))
+                state = prefix_state
+                skip = prefix_tokens // self.prefill.step_size
+        for index in range(skip, len(self.spans)):
+            span = self.spans[index]
+            if (index - skip) % stride == 0:
                 checkpoints.append((index, state))
             state, logprobs = self._transition(state, state.tensors, span)
             mx.eval(state.tensors, logprobs)
             if logprobs is not None:
                 scores.append(logprobs)
+            elif self.prefill is not None:
+                self.prefill.remember(prompt, span[1], state)
         return checkpoints, mx.concatenate(scores)
 
     def logprobs(self) -> mx.array:
         return self._forward(len(self.spans))[1]
+
+    def _check_scores(self, logprobs, max_logprob_drift: float) -> float:
+        drift = mx.max(mx.abs(logprobs - mx.array(self.turn.old_logprobs))).item()
+        if not isfinite(drift) or drift > max_logprob_drift:
+            raise CachedScoringDrift(drift, max_logprob_drift)
+        return drift
 
     def loss_and_grad(self, advantage: float, max_logprob_drift: float):
         # Keep at most 16 forward checkpoints. Subdivide large segments
@@ -167,9 +210,7 @@ class CachedTurn:
             isqrt(count - 1) + 1, (count + _MAX_CACHE_CHECKPOINTS - 1) // _MAX_CACHE_CHECKPOINTS
         )
         checkpoints, logprobs = self._forward(stride)
-        drift = mx.max(mx.abs(logprobs - mx.array(self.turn.old_logprobs))).item()
-        if not isfinite(drift) or drift > max_logprob_drift:
-            raise CachedScoringDrift(drift, max_logprob_drift)
+        drift = self._check_scores(logprobs, max_logprob_drift)
 
         totals = [mx.zeros(weight.shape, dtype=mx.float32) for weight in self.parameters.values()]
         cache_grad = {}
@@ -206,8 +247,10 @@ class CachedTurn:
                 ]
                 mx.eval(totals, cache_grad)
 
+        end = count
         while checkpoints:
             first, state = checkpoints.pop()
-            backward(first, min(first + stride, count), state)
+            backward(first, end, state)
+            end = first
         gradient = tree_unflatten(list(zip(self.parameters, totals, strict=True)))
         return -advantage * len(self.turn.completion_token_ids), drift, gradient

@@ -31,7 +31,7 @@ The 30-task adapter used **42.4% fewer logical input and output tokens per succe
 | LFM3-1.7B BF16 + Pi | Evaluated on held-out SmolDataEnvs tasks |
 | OpenCode | Implemented harness integration with a Docker-backed tool and trace test |
 | Qwen3 | Implemented model backend with local pilot training updates and zero passes in both arms of a 24-task coding pilot |
-| Inkling 2 Mini | Experimental model backend with local training rehearsals and a cached backward pass |
+| Inkling 2 Mini + Pi | [BF16 and 4-bit training recipe, live timing, and oMLX export](examples/inkling-pi/README.md) |
 
 ## Install
 

@@ -1,6 +1,7 @@
 """Shared MLX sampling, scoring, and adapter storage for local text policies."""
 
 import json
+from collections.abc import Callable
 from math import isfinite
 from pathlib import Path
 from time import monotonic
@@ -99,6 +100,18 @@ class MLXPolicy:
         return token in self.tokenizer.eos_token_ids
 
     def sample(self, prompt: list[int], limit: int, temperature: float) -> Turn:
+        return self._sample(prompt, limit, temperature)
+
+    def _sample(
+        self,
+        prompt: list[int],
+        limit: int,
+        temperature: float,
+        *,
+        prefix_tokens: int = 0,
+        prompt_cache: list | None = None,
+        on_prefill: Callable[[int], None] | None = None,
+    ) -> Turn:
         if not prompt or limit < 1 or not isfinite(temperature) or temperature <= 0:
             raise ValueError(
                 "Sampling needs a prompt, positive token limit and positive temperature"
@@ -110,25 +123,28 @@ class MLXPolicy:
 
         tokens, logprobs = [], []
         request = MODEL_REQUEST.get()
-        progress_callback = None
+        started = monotonic()
         if request is not None:
-            # generate_step builds a fresh cache when called without prompt_cache.
-            started = monotonic()
-            request.prefill_reused_tokens = 0
+            request.prefill_reused_tokens = prefix_tokens
 
-            def progress_callback(processed, total):
+        def progress_callback(processed, total):
+            if on_prefill is not None and 0 < processed < total:
+                on_prefill(prefix_tokens + processed)
+            if request is not None:
                 request.prefill_processed_tokens = processed
                 if processed == total:
                     request.prefill_to_first_token_seconds = monotonic() - started
 
+        cache_options = {} if prompt_cache is None else {"prompt_cache": prompt_cache}
         stream = generate_step(
-            mx.array(prompt),
+            mx.array(prompt[prefix_tokens:]),
             self.model,
             max_tokens=limit,
             sampler=sampler,
             stream=mx.default_stream(mx.default_device()),
             prefill_step_size=self.prefill_step_size,
             prompt_progress_callback=progress_callback,
+            **cache_options,
         )
         try:
             for token, raw_logprobs in stream:

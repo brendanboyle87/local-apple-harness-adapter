@@ -1256,7 +1256,7 @@ requires-dist = [
     { name = "harbor", marker = "extra == 'harbor'", specifier = "==0.25.0" },
     { name = "huggingface-hub", marker = "extra == 'apple'" },
     { name = "mlx", marker = "extra == 'apple'", specifier = ">=0.32.3,<0.33" },
-    { name = "mlx-lm", marker = "extra == 'apple'", git = "https://github.com/ml-explore/mlx-lm.git?rev=e2b5bbd3bd9d186dea895e60802aa765e70b9d93" },
+    { name = "mlx-lm", marker = "extra == 'apple'", git = "https://github.com/ml-explore/mlx-lm.git?rev=de9a97b3080b56a8f8de5846c0562c7a84ffba85" },
     { name = "openenv", marker = "extra == 'harbor'", git = "https://github.com/openenv/OpenEnv.git?rev=3659dc73eb8114724209e642eee749cd94348ce3" },
     { name = "safeagents", marker = "extra == 'harbor'", git = "https://github.com/huggingface/safeagents.git?rev=dcf38e0a911d6e6a53966d46ecf1d9d6b86e3c01" },
 ]
@@ -1403,8 +1403,8 @@ wheels = [
 
 [[package]]
 name = "mlx-lm"
-version = "0.32.3.dev28+ge2b5bbd3b"
-source = { git = "https://github.com/ml-explore/mlx-lm.git?rev=e2b5bbd3bd9d186dea895e60802aa765e70b9d93#e2b5bbd3bd9d186dea895e60802aa765e70b9d93" }
+version = "0.32.3.dev30+gde9a97b30"
+source = { git = "https://github.com/ml-explore/mlx-lm.git?rev=de9a97b3080b56a8f8de5846c0562c7a84ffba85#de9a97b3080b56a8f8de5846c0562c7a84ffba85" }
 dependencies = [
     { name = "jinja2" },
     { name = "mlx", marker = "sys_platform == 'darwin'" },
