@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional
 
 import mlx.core as mx
 import mlx.nn as nn
+from mlx.nn.utils import checkpoint
 
 from mlx_lm.layers.attention import create_attention_mask, scaled_dot_product_attention
 from mlx_lm.layers.common import swiglu
@@ -184,6 +185,8 @@ class Lfm3Model(nn.Module):
         inputs: mx.array,
         cache=None,
         input_embeddings: Optional[mx.array] = None,
+        *,
+        checkpoint_layers: bool = False,
     ):
         if input_embeddings is not None:
             h = input_embeddings
@@ -202,7 +205,12 @@ class Lfm3Model(nn.Module):
         }
 
         for layer, c in zip(self.layers, cache):
-            h = layer(h, masks[layer.layer_type], cache=c)
+            forward = layer
+            if checkpoint_layers:
+                forward = (
+                    checkpoint(layer) if layer.trainable_parameters() else mx.checkpoint(layer)
+                )
+            h = forward(h, masks[layer.layer_type], cache=c)
 
         return self.embedding_norm(h)
 

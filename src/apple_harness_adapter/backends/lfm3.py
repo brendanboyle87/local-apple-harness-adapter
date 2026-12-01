@@ -3,12 +3,15 @@
 from functools import cached_property
 from pathlib import Path
 
+import mlx.core as mx
 import mlx.nn as nn
+from mlx.nn.utils import checkpoint
 from mlx_lm.tool_parsers.qwen3_coder import parse_tool_call
 from mlx_lm.utils import load_model, load_tokenizer
 
 from ..endpoint import function_call
-from .base import MLXPolicy
+from ..trace import Turn
+from .base import MLXPolicy, sampled_logprobs
 from .lfm3_model import Model, ModelArgs
 
 
@@ -37,6 +40,25 @@ class LFM3Policy(MLXPolicy):
             if name.startswith("model.layers.")
             and isinstance(module, (nn.Linear, nn.QuantizedLinear))
         )
+
+    @staticmethod
+    def checkpointed_score(model: Model, turn: Turn) -> mx.array:
+        inputs = mx.array(turn.input_ids[:-1])[None, :]
+        hidden = model.model(inputs, checkpoint_layers=True)
+        if model.args.tie_word_embeddings:
+            head = model.model.embed_tokens
+            project = head.as_linear
+        else:
+            head = project = model.lm_head
+
+        def score(rows):
+            return sampled_logprobs(project(rows)[0], turn)
+
+        # Rematerialize the projection and FP32 normalization for sampled positions.
+        score_rows = (
+            checkpoint(head, score) if head.trainable_parameters() else mx.checkpoint(score)
+        )
+        return score_rows(hidden[:, len(turn.prompt_token_ids) - 1 :])
 
     def prompt_ids(self, messages: list[dict], tools: list[dict] | None, effort: str) -> list[int]:
         return self.render_prompt(

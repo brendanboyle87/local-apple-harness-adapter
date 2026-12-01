@@ -20,11 +20,19 @@ from ..telemetry import MODEL_REQUEST
 from ..trace import Turn
 
 
+def sampled_logprobs(logits: mx.array, turn: Turn) -> mx.array:
+    scaled = logits.astype(mx.float32) / turn.temperature
+    targets = mx.array(turn.completion_token_ids)[:, None]
+    selected = mx.take_along_axis(scaled, targets, axis=-1)[:, 0]
+    return selected - mx.logsumexp(scaled, axis=-1)
+
+
 class MLXPolicy:
     prefill_step_size = 2048
     default_rank = 8
     lora_scale = 1.0
     checkpoint_layers = None
+    checkpointed_score = None
     cached_gradient = None
     allow_legacy_adapter = False
 
@@ -78,7 +86,11 @@ class MLXPolicy:
 
     @classmethod
     def validate_scoring(cls, gradient_checkpointing: bool, score_block_size: int) -> None:
-        if gradient_checkpointing and cls.checkpoint_layers is None:
+        if (
+            gradient_checkpointing
+            and cls.checkpoint_layers is None
+            and cls.checkpointed_score is None
+        ):
             raise ValueError(f"{cls.backend} does not support --gradient-checkpointing")
         if score_block_size and cls.cached_gradient is None:
             raise ValueError(f"{cls.backend} does not support --score-block-size")
@@ -167,10 +179,7 @@ class MLXPolicy:
         # Each request is scored separately because a later harness prompt can rewrite history.
         start = len(turn.prompt_token_ids) - 1
         inputs = mx.array(turn.input_ids[:-1])[None, :]
-        logits = model(inputs)[0, start:, :].astype(mx.float32) / turn.temperature
-        targets = mx.array(turn.completion_token_ids)[:, None]
-        selected = mx.take_along_axis(logits, targets, axis=-1)[:, 0]
-        return selected - mx.logsumexp(logits, axis=-1)
+        return sampled_logprobs(model(inputs)[0, start:, :], turn)
 
     def replay_sampling_logprobs(self, turn: Turn) -> mx.array:
         # Verify the sampler's probabilities with its original prefill and

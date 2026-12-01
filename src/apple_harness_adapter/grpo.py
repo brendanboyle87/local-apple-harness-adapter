@@ -43,13 +43,15 @@ class GRPO:
         )
         self.max_logprob_drift = max_logprob_drift
         self.score_block_size = score_block_size
-        self.gradient_checkpointing = (
-            policy.checkpoint_layers if gradient_checkpointing else nullcontext
-        )
+        self.gradient_checkpointing = nullcontext
+        self.score = policy.score
+        if gradient_checkpointing:
+            self.gradient_checkpointing = policy.checkpoint_layers or nullcontext
+            self.score = policy.checkpointed_score or policy.score
         self.loss_and_grad = nn.value_and_grad(policy.model, self._turn_loss)
 
     def _turn_loss(self, model: nn.Module, turn: Turn, advantage: float):
-        logprobs = self.policy.score(model, turn)
+        logprobs = self.score(model, turn)
         # The weights stay fixed throughout sampling and scoring. With a single
         # update per group, the detached score is the on-policy baseline.
         log_ratio = logprobs - mx.stop_gradient(logprobs)

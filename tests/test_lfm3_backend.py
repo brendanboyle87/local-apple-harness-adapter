@@ -38,8 +38,8 @@ def test_implicit_thinking_prefix_and_typed_xml_tool_call():
     assert parse_completion(call, [], include_undeclared=True)["tool_calls"]
 
 
-def test_lfm3_cached_forward_and_lora_targets():
-    args = ModelArgs(
+def tiny_args():
+    return ModelArgs(
         model_type="lfm3",
         vocab_size=20,
         hidden_size=16,
@@ -59,7 +59,10 @@ def test_lfm3_cached_forward_and_lora_targets():
             "sliding_attention": {"rope_theta": 10000.0},
         },
     )
-    model = Model(args)
+
+
+def test_lfm3_cached_forward_and_lora_targets():
+    model = Model(tiny_args())
     inputs = mx.array([[1, 3, 4, 1, 0, 9, 8, 7]])
     cache = model.make_cache()
     cached = mx.concatenate(
@@ -150,4 +153,31 @@ def test_collect_only_sampler_uses_existing_prefill_callback_and_counts_reasonin
     assert 0 <= request.prefill_to_first_token_seconds <= request.inference_seconds
     assert request.decode_seconds == pytest.approx(
         request.inference_seconds - request.prefill_to_first_token_seconds
+    )
+
+
+@pytest.mark.parametrize("tied", [True, False])
+def test_checkpointed_dense_scores_and_gradients(tied):
+    import mlx.nn as nn
+    from mlx.utils import tree_flatten
+
+    from apple_harness_adapter.trace import Turn
+
+    args = tiny_args()
+    args.tie_word_embeddings = tied
+    model = Model(args)
+    turn = Turn((1, 3, 4, 1), (0, 9, 8), (-1.0,) * 3, 0.8)
+    reference = LFM3Policy.score(model, turn)
+    observed = LFM3Policy.checkpointed_score(model, turn)
+    assert mx.allclose(reference, observed, atol=1e-5).item()
+
+    def gradients(score):
+        _, grad = nn.value_and_grad(model, lambda: mx.sum(score(model, turn)))()
+        return dict(tree_flatten(grad))
+
+    expected = gradients(LFM3Policy.score)
+    actual = gradients(LFM3Policy.checkpointed_score)
+    assert actual.keys() == expected.keys()
+    assert all(
+        mx.allclose(value, actual[k], rtol=1e-4, atol=1e-5).item() for k, value in expected.items()
     )
