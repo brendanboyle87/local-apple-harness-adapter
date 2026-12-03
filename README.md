@@ -63,6 +63,10 @@ Use the [SmolDataEnvs recipe](examples/smoldataenvs/README.md) for a one-group p
 - **Evaluate.** Use `--collect-only` for both arms and match held-out tasks, seeds, harness, model, and rollout limits. Add `--adapter PATH` to the adapter arm. The example runner handles pairing, arm order, and the summary.
 - **Resume.** After the previous runner exits, repeat the Harbor command with `--resume`, the same output directory, and matching settings. You can increase `--steps`. Keep the group metrics and checkpoint files. Training saves the sampling key and Adam state in `training.safetensors` and saves the adapter after each update. New collection-only runs save the sampling key in `sampling.safetensors`. Older collection checkpoints remain resumable.
 
+## Research checkout
+
+The sibling Git repository `../mlx-training-lab` holds the Inkling replay and routing experiments, MLX cached-attention investigation, and CacheGrad studies. Its README indexes the experiments and their pinned runtimes. For the recorded replay, open `research/inkling/10-exact-replay-optimization/README.md` in that checkout. Training recipes and released evaluation evidence live here. [Inkling benchmark record](results/inkling-pi/exact-replay-benchmark.json) · [LFM3 release evidence](results/lfm3-pi-breadth/README.md)
+
 ## Research context
 
 Harness Hub also studied the recipe at larger scale. [Harness adapters at scale](https://huggingface.co/blog/harness-hub/harness-adapters-at-scale) · [Upstream attribution and implementation details](docs/methodology.md)

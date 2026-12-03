@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "hardware": {
+    "chip": "Apple M4 Max",
+    "unified_memory_gib": 128
+  },
+  "runtime": {
+    "mlx": "0.32.4",
+    "mlx-metal": "0.32.4",
+    "mlx-lm": "0.32.3.dev30+gde9a97b30",
+    "harbor": "0.25.0"
+  },
+  "method": "saved_rollout_replay",
+  "optimization": "prompt_checkpoint_reuse_and_decode_capture",
+  "workload": {
+    "backend": "inkling-pi",
+    "model": "mlx-community/Inkling-2-Mini-4bit",
+    "model_revision": "9c0e2960609ba7cb40daf92c6f7bf8ed56e1dd62",
+    "task": "tasksmith-74f059424102",
+    "rollouts_per_group": 2,
+    "scored_turns_per_rollout": [
+      15,
+      22
+    ],
+    "scored_completion_tokens": 13851,
+    "starting_optimizer_step": 1,
+    "final_optimizer_step": 2,
+    "frozen_collection_sha256": "0c05d8cdb155d0747d2b8d00fe767a4aa561be0012c2587aa2f30137b01656b4"
+  },
+  "accuracy": {
+    "reference": "corrected_independent_one_token",
+    "max_logprob_drift_nats": 0.0,
+    "exact_per_token_log_probabilities": true,
+    "adamw_state_byte_identical": true,
+    "adapter_weights_byte_identical": true,
+    "checkpoint_sha256": {
+      "training.safetensors": "68589d66febcb30de5027975e7b153df611aecdf6b65086cdad729d093cf6133",
+      "adapter/adapters.safetensors": "33fc5fc201106b54baf60cfd3d8b10f8a45896f05625c128812d3d2465abedfa"
+    }
+  },
+  "timing": {
+    "target_group_seconds": 2880,
+    "measured_live_pilot": {
+      "collection_seconds": 655.44,
+      "optimization_seconds": 4687.1,
+      "group_seconds": 5342.65
+    },
+    "independent_reference": {
+      "optimization_seconds": 5234.299159208313,
+      "projected_wall_seconds": 5889.779159208313,
+      "peak_process_gib": 52.29951900243759
+    },
+    "prompt_reuse_only": {
+      "optimization_seconds": 4159.403928792104,
+      "projected_wall_seconds": 4814.873928792104,
+      "peak_process_gib": 58.50824370980263
+    },
+    "prompt_reuse_and_decode_capture": {
+      "optimization_seconds": 3407.2218723753467,
+      "additional_collection_seconds": 105.91420950368047,
+      "checkpoint_seconds": 0.04,
+      "projected_wall_seconds": 4168.616081879027,
+      "peak_process_gib": 59.11536056548357,
+      "peak_per_turn_host_journal_gib": 7.522552490234375
+    },
+    "saved_vs_measured_live_group_seconds": 1174.0339181209729,
+    "remaining_seconds_above_target": 1288.6160818790268
+  },
+  "provenance": {
+    "source_run": "runs/inkling-deterministic-validation/restart",
+    "starting_checkpoint": "group-0001",
+    "saved_rollout_group": "group-0002",
+    "source_sha256": {
+      "config.json": "5baabdb94875f45d241c342a44271494cdc2ae47a383e9e6e2cb20d6e5768e95",
+      "group-0002/metrics.json": "01061d4baefef8c5074b2fedb46b198ba1abe28ccaa920be1145551d518a2b96",
+      "group-0002/attempt-01.json": "0d97ec79c84b460789fd7f6805c8681f0ff148c197f498add87eef6e8e350779",
+      "group-0002/attempt-02.json": "682bf60429645eb33609ac3fd1d7204aaf866e59907a6eae2913e04a85f6fbae",
+      "group-0001/training.safetensors": "e394a410a8737ad76630c4c6e9a78d18a7641f60d84338c429e9b68c125db21a",
+      "group-0001/adapter/adapters.safetensors": "18bc610a6d4109148e1cbf6b16c758929880ee9dc59b88a099f7c90bf78b86d8",
+      "group-0002/training.safetensors": "68589d66febcb30de5027975e7b153df611aecdf6b65086cdad729d093cf6133",
+      "group-0002/adapter/adapters.safetensors": "33fc5fc201106b54baf60cfd3d8b10f8a45896f05625c128812d3d2465abedfa"
+    },
+    "local_audit": "runs/inkling-exact-replay-v1/audited-decode-results.json",
+    "reproduction": "../mlx-training-lab/research/inkling/10-exact-replay-optimization/README.md",
+    "research_commit": "6f03b1f40b91bff693d44f1a3bc1900ee7838a09"
+  }
+}
