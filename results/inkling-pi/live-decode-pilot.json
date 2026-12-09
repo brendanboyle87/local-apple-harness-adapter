@@ -1,0 +1,33 @@
+{
+  "passed": true,
+  "checks": {
+    "exact_token_scores": true,
+    "matching_training_metrics": true,
+    "full_capture_coverage": true,
+    "faster": true,
+    "byte_identical_checkpoints": true
+  },
+  "checkpoint_matches": {
+    "training.safetensors": true,
+    "adapter/adapters.safetensors": true
+  },
+  "model_revision": "9c0e2960609ba7cb40daf92c6f7bf8ed56e1dd62",
+  "live_group": "runs/inkling-live-capture-pilot-20261204-v2/live/group-0002",
+  "rollouts": 2,
+  "scored_turns_per_rollout": [
+    13,
+    24
+  ],
+  "completion_tokens": 13436,
+  "live_group_seconds": 4394.28,
+  "live_collection_seconds": 760.26,
+  "live_optimization_seconds": 3633.91,
+  "independent_optimization_seconds": 5149.9,
+  "previous_live_group_seconds": 5342.65,
+  "peak_process_gib": 57.93568396568298,
+  "independent_peak_process_gib": 52.84144984185696,
+  "checkpoint_sha256": {
+    "training.safetensors": "b82438be08364ad8f181215ba012b96e311bf547b3f4c0882c6dd2e039459561",
+    "adapter/adapters.safetensors": "e3cbe5921c4f872c7e9192497b4671afb9279627a86dfd00564bf84d488f51d8"
+  }
+}

@@ -1,5 +1,8 @@
 {
   "schema_version": 1,
+  "baseline_status": "superseded",
+  "superseded_reason": "Shared-prompt backward failed the long-context gradient and AdamW update acceptance checks.",
+  "validated_live_baseline": "live-decode-pilot.json",
   "hardware": {
     "chip": "Apple M4 Max",
     "unified_memory_gib": 128

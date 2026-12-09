@@ -4,6 +4,14 @@ This recipe ports the high-effort Harness Hub adapter training to a single Mac. 
 
 The local sampler and trainer share one BF16 model in process. Optimization uses one synchronous group per AdamW update at `2e-5`, eight Pi attempts by default, high reasoning effort, temperature 1.0, and checkpointed scoring. Local defaults are an 8,192-token context, 4,096 output tokens per call, and 50 turns. The upstream recipe used native mixed-precision vLLM rollouts, asynchronous accumulation, and a 65,536-token training window. This workflow pins the unmerged MLX-LM model revision containing the Inkling LoRA fixes and uses the repository's Pi 1.5.2 integration. [Inkling MLX-LM draft](https://github.com/ml-explore/mlx-lm/pull/2086)
 
+## Current accuracy and speed benchmark
+
+**73m 14s** is the measured live training baseline for Inkling 2 Mini 4-bit + Pi on a 128 GiB M4 Max. On December 4, 2026, one rank-32 group on `tasksmith-74f059424102` collected two fresh rollouts in **12m 40s** and optimized in **60m 34s**. The 4,394.28-second group time includes checkpointing. This is one optimizer update on one task. A full training campaign has no measured duration here. [Live pilot receipt](../../results/inkling-pi/live-decode-pilot.json)
+
+The scorer used deterministic expert reductions, prompt checkpoint reuse, and sampler decode capture. All 13,436 token log probabilities across 37 turns matched corrected independent one-token replay. The saved AdamW state and adapter weights were byte-identical. Peak process memory was 57.94 GiB. [Validation checks and checkpoint hashes](../../results/inkling-pi/live-decode-pilot.json)
+
+The earlier **89m 03s** was a measured live group with 13,851 tokens. Replaying those saved rollouts with prompt reuse and decode capture took 56m 47s to optimize and **projected to 69m 29s** with collection, capture overhead, and checkpointing included. The live baseline remains 25m 14s above the 48-minute target. [Saved-replay benchmark](../../results/inkling-pi/exact-replay-benchmark.json)
+
 ## Check BF16 and checkpoint resume
 
 Run from the repository root. Before each model process, follow [the memory preflight](../../AGENTS.md). The official base download is about 20 GB. The recipe materializes about 49 GiB of weights on each launch.
@@ -42,17 +50,11 @@ For a timed pilot, `--inkling-cache-journal` selects the experimental one-token 
 
 In journal mode, `--resume` reuses each completed rollout and restores the accumulated gradient through the last saved scoring turn. It restarts the attempt or scoring turn that was interrupted. The group metrics record `resumed_collection_rollouts` and `resumed_scoring_turns`.
 
-`--inkling-shared-prompt-backward` selects the measured 4-bit scoring path. It scores completions one token at a time and combines gradients at matching prompt chunk boundaries. A graceful interruption saves the completed scoring turns along with any shared prompt gradients still waiting for their backward pass. Resume reconstructs the matching prompt caches and continues the update. `shared_prompt_chunks` counts reused chunks.
+## Historical shared-backward pilot
 
-On one M4 Max, a live two-rollout Tasksmith group took 49m 53s through checkpointing, down from about 2h 11m for the original run. The pinned 4-bit model produced exactly the same prompts, sampled tokens, verifier rewards, and replay scores across all 12,283 completion tokens. The live LoRA update had a 13.08% relative L2 difference from the independent one-token replay and a cosine similarity of 0.99145. A second live group completed in 3m 16s with tied rewards and skipped the optimizer update. The measured path has one full optimizer timing and remains 1m 53s above the 48-minute target. [Pilot configuration, inputs, metrics, and checkpoint hashes](../../results/inkling-pi/pilot.json)
+The **49m 53s** timing is superseded. On the original 12,283-token group, `--inkling-shared-prompt-backward` reproduced the token scores, but its first AdamW update differed from independent replay by 13.08% relative L2. The second group finished in 3m 16s with tied rewards and skipped optimization. [Historical pilot metrics and hashes](../../results/inkling-pi/pilot.json)
 
-The 13.08% figure measures the first AdamW parameter delta. The matched weighted group gradient differed by 1.91%, and the final A+B adapter weights differed by 0.0194%. A follow-up audit found nondeterministic BF16 expert reductions and a separate shared-pullback error that exceeded the long-context gradient and AdamW acceptance limits. Keep the shared-backward recipe to bounded reproduction until it passes those limits. See the shared-prompt numerics study in the [research checkout](../../README.md#research-checkout).
-
-## Current accuracy and speed benchmark
-
-Prompt checkpoint reuse with decode capture projects to **69m 29s per group** on the saved two-rollout pilot. The rollouts are two attempts at the same task, with 15 and 22 scored turns. Optimization took **56m 47s**, and peak process memory was **59.12 GiB**. The projection includes the measured collection time, 1m 46s of capture overhead, and the checkpoint write. It saves **19m 34s** against the 89m 03s live pilot and leaves **21m 29s** to the 48-minute target. [Benchmark record](../../results/inkling-pi/exact-replay-benchmark.json)
-
-The accuracy criterion is exact numerical parity with the corrected independent one-token replay. All **13,851 token log probabilities** matched exactly, and both the AdamW state and adapter weights were byte-identical. The benchmark record identifies the saved inputs, model revision, and checkpoint hashes for future comparisons. The exact replay study in the [research checkout](../../README.md#research-checkout) contains the reproduction commands.
+The follow-up audit found nondeterministic BF16 expert reductions. Even after correcting those reductions, combining gradients at shared prompt boundaries failed the long-context checks. The weighted gradient differed by 0.6984% relative L2 (limit 0.5%) and the first AdamW update by 4.7805% (limit 2%). The shared-backward option is for bounded reproduction. See `research/inkling/09-shared-prompt-numerics/README.md` in the [research checkout](../../README.md#research-checkout).
 
 ## Run bounded sessions
 
@@ -60,7 +62,7 @@ The accuracy criterion is exact numerical parity with the corrected independent 
 
 When invoking the launcher from a scheduler, pass `--night-start-hour 22` to constrain training to the eight hours after 10 p.m. local time. Late starts keep the original deadline, and each window can have one recorded session. Session receipts include both window boundaries, actual elapsed time, and the committed group counts.
 
-To reproduce the two-task pilot with a 96-minute session budget, prepare the two released inputs and run them in the measured order.
+To reproduce the historical shared-backward pilot with a 96-minute session budget, prepare the two released inputs and run them in the measured order.
 
 ```sh
 uv run --no-sync python examples/inkling-pi/prepare.py \

@@ -31,7 +31,7 @@ The 30-task adapter used **42.4% fewer logical input and output tokens per succe
 | LFM3-1.7B BF16 + Pi | Evaluated on held-out SmolDataEnvs tasks |
 | OpenCode | Implemented harness integration with a Docker-backed tool and trace test |
 | Qwen3 | Implemented model backend with local pilot training updates and zero passes in both arms of a 24-task coding pilot |
-| Inkling 2 Mini + Pi | [BF16 and 4-bit training recipe, live timing, and oMLX export](examples/inkling-pi/README.md) |
+| Inkling 2 Mini + Pi | 4-bit live baseline on M4 Max: **73m 14s** for one two-rollout Tasksmith optimizer group. [Recipe and benchmark](examples/inkling-pi/README.md#current-accuracy-and-speed-benchmark) |
 
 ## Install
 
@@ -65,7 +65,7 @@ Use the [SmolDataEnvs recipe](examples/smoldataenvs/README.md) for a one-group p
 
 ## Research checkout
 
-The sibling Git repository `../mlx-training-lab` holds the Inkling replay and routing experiments, MLX cached-attention investigation, and CacheGrad studies. Its README indexes the experiments and their pinned runtimes. For the recorded replay, open `research/inkling/10-exact-replay-optimization/README.md` in that checkout. Training recipes and released evaluation evidence live here. [Inkling benchmark record](results/inkling-pi/exact-replay-benchmark.json) · [LFM3 release evidence](results/lfm3-pi-breadth/README.md)
+The sibling Git repository `../mlx-training-lab` holds the Inkling replay and routing experiments, MLX cached-attention investigation, and CacheGrad studies. Its README indexes the experiments and their pinned runtimes. For the recorded replay, open `research/inkling/10-exact-replay-optimization/README.md` in that checkout. Training recipes and released evaluation evidence live here. [Inkling saved-replay projection](results/inkling-pi/exact-replay-benchmark.json) · [LFM3 release evidence](results/lfm3-pi-breadth/README.md)
 
 ## Research context
 
