@@ -116,6 +116,7 @@ class InklingPiPolicy(InklingPolicy):
     lora_scale = 2.0
     prefill_step_size = runtime.PREFILL
     _journal_prefill = None
+    _captured_turn = CapturedTurn
     _decode_capture = None
 
     def __init__(self, model_path, revision, rank, seed):
@@ -148,7 +149,7 @@ class InklingPiPolicy(InklingPolicy):
         capture = self._decode_capture
         if capture is None or self._journal_prefill is None or block_size != 1:
             raise RuntimeError("Inkling Pi requires captured one-token deterministic scoring")
-        scorer = CapturedTurn(
+        scorer = self._captured_turn(
             self,
             turn,
             capture=capture,

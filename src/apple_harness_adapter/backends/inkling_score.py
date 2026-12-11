@@ -148,7 +148,6 @@ class CachedTurn:
         advantage,
         *,
         checkpoint_layers=True,
-        observe_scores=None,
     ):
         parameters = self.parameters
         names = list(parameters)
@@ -173,13 +172,11 @@ class CachedTurn:
             cotangents.append(mx.full((len(targets),), -advantage, mx.float32))
         try:
             with _checkpoint_cached_layers() if checkpoint_layers else nullcontext():
-                outputs, gradients = mx.vjp(
+                _, gradients = mx.vjp(
                     forward, [*parameters.values(), *before.tensors.values()], cotangents
                 )
         finally:
             self.model.update(tree_unflatten(list(parameters.items())))
-        if observe_scores is not None and targets is not None:
-            observe_scores(outputs[-1])
         return gradients[:count], dict(zip(cache_names, gradients[count:], strict=True))
 
     def _forward(self, stride):

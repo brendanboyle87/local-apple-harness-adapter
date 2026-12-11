@@ -193,9 +193,7 @@ class JournaledTurn(CachedTurn):
         gradient = tree_unflatten(list(zip(self.parameters, totals, strict=True)))
         return -advantage * len(self.turn.completion_token_ids), drift, gradient
 
-    def _backward(
-        self, state, entries, advantage, *, check_decode_boundary=None, observe_scores=None
-    ):
+    def _backward(self, state, entries, advantage, *, check_decode_boundary=None):
         totals = [mx.zeros(weight.shape, dtype=mx.float32) for weight in self.parameters.values()]
         cache_grad = {}
         for span, entry in zip(reversed(self.spans), entries, strict=True):
@@ -210,7 +208,6 @@ class JournaledTurn(CachedTurn):
                 cache_grad,
                 advantage,
                 checkpoint_layers=span[2] is None,
-                observe_scores=observe_scores,
             )
             totals = [
                 total + value.astype(mx.float32)

@@ -253,6 +253,18 @@ def test_missing_journal_fails_closed(tmp_path):
             policy.cached_gradient(turns[0], 1.0, 1, 0.2)
 
 
+def test_changed_sampler_forward_score_invalidates_the_capture(tmp_path):
+    policy = TinyInkling(tmp_path)
+    with policy.decode_capture(tmp_path / "capture") as capture, policy.scoring():
+        turn = collect(policy)[0].turns[0]
+        path = capture.require(turn) / "manifest.json"
+        manifest = json.loads(path.read_text())
+        manifest["sampler_logprobs"][0] += 1e-7
+        path.write_text(json.dumps(manifest))
+        with pytest.raises(IncompleteCapture):
+            policy.cached_gradient(turn, 1.0, 1, 0.0)
+
+
 def test_cli_default_selects_pilot_recipe_without_loading_weights(tmp_path, monkeypatch):
     import sys
 
@@ -332,6 +344,7 @@ def test_cli_rejects_incompatible_scorers_before_model_load(tmp_path, monkeypatc
     ],
 )
 def test_historical_resume_is_rejected_before_loading_or_writing(tmp_path, monkeypatch, config):
+    import runpy
     import sys
 
     data = json.dumps(config)
@@ -354,6 +367,13 @@ def test_historical_resume_is_rejected_before_loading_or_writing(tmp_path, monke
     )
     with pytest.raises(SystemExit):
         cli.main()
+    diagnostic = Path(__file__).resolve().parents[1] / "examples/inkling-pi/check.py"
+    monkeypatch.setattr(
+        InklingPiPolicy, "load_checkpoint", lambda *_: pytest.fail("loaded weights")
+    )
+    monkeypatch.setattr(sys, "argv", [str(diagnostic), str(tmp_path), "--resume"])
+    with pytest.raises(ValueError, match="fresh output directory"):
+        runpy.run_path(str(diagnostic), run_name="__main__")
     assert list(tmp_path.iterdir()) == [tmp_path / "config.json"]
     assert (tmp_path / "config.json").read_text() == data
 

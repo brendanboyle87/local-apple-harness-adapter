@@ -16,7 +16,7 @@ CONFIG_SHA256 = "df541505558c5dcc6b1268129b015a016850a42cda7bfb8739ec58420df9238
 CACHE_LIMIT = 4 * 2**30
 CHECKPOINT_CAPACITY = 8 * 2**30
 PREFILL = 2048
-JOURNAL_VERSION = 3
+JOURNAL_VERSION = 4
 VERSIONS = {
     "mlx": "0.32.4",
     "mlx-metal": "0.32.4",
@@ -28,7 +28,7 @@ VERSIONS = {
 }
 SCORER = {
     "implementation": "inkling-pi.decode-capture",
-    "version": 1,
+    "version": 2,
     "journal_version": JOURNAL_VERSION,
     "model": MODEL,
     "revision": REVISION,

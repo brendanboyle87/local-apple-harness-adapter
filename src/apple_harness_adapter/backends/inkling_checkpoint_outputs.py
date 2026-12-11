@@ -132,7 +132,6 @@ class RetainedCheckpointTurn(JournaledTurn):
         advantage,
         *,
         checkpoint_layers=True,
-        observe_scores=None,
     ):
         first, end, targets = span
         if not checkpoint_layers or targets is not None or end - first != self.prefill_step_size:
@@ -143,7 +142,6 @@ class RetainedCheckpointTurn(JournaledTurn):
                 cache_grad,
                 advantage,
                 checkpoint_layers=checkpoint_layers,
-                observe_scores=observe_scores,
             )
         prefix = self.turn.prompt_token_ids[:end]
         with self.checkpoint_outputs.for_span(prefix, self.model, after):

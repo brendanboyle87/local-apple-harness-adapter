@@ -35,9 +35,9 @@ def main() -> None:
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
     output = args.output.resolve()
+    if args.resume:
+        validate_checkpoint_config(read_config(output))
     with lock_run(output, args.resume):
-        if args.resume:
-            validate_checkpoint_config(read_config(output))
         started = monotonic()
         revision = args.revision or DEFAULT_REVISIONS.get(args.model)
         policy = InklingPiPolicy(args.model, revision, rank=32, seed=42)

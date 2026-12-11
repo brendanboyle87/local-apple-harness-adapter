@@ -64,7 +64,15 @@ def test_launch_command_keeps_two_rollouts_and_resumes():
     assert command[-1] == "--resume"
 
 
-def test_preflight_detects_an_active_python_trainer_with_a_long_path(monkeypatch):
+@pytest.mark.parametrize(
+    "script",
+    [
+        "runs/inkling-overnight/journal_group.py",
+        "examples/inkling-pi/replay.py --arm independent",
+        "examples/inkling-pi/check.py runs/check",
+    ],
+)
+def test_preflight_detects_an_active_python_trainer_with_a_long_path(monkeypatch, script):
     def system(*command):
         match command[0]:
             case "memory_pressure":
@@ -77,7 +85,7 @@ def test_preflight_detects_an_active_python_trainer_with_a_long_path(monkeypatch
                 assert "pid=,ucomm=,args=" in command
                 return (
                     "99 python3.12 runs/inkling-pi-mlx/.venv-py312/bin/python "
-                    "runs/inkling-overnight/journal_group.py\n22 python3.12 omlx-server\n"
+                    f"{script}\n22 python3.12 omlx-server\n"
                 )
             case _:
                 raise AssertionError(command)

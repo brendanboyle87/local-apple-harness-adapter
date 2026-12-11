@@ -49,6 +49,8 @@ def memory_status(peak_gib, omlx_health):
         "mlx_lm.server",
         "mlx_lm.lora",
         "apple_harness_adapter.cli",
+        "inkling-pi/replay.py",
+        "inkling-pi/check.py",
         "journal_group.py",
         "prefix_pullback.py",
         "shared_group.py",

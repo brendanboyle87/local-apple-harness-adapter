@@ -148,7 +148,8 @@ class _Recording:
         self.digests[path.name] = _write(path, _UndoBatch.pack(self.pending))
         self.pending = []
 
-    def finish(self, count, key):
+    def finish(self, turn, key):
+        count = len(turn.completion_token_ids)
         if self.prefill or self.calls != count + 1:
             raise ValueError("The sampler journal does not cover the returned completion")
         if self.pending:
@@ -158,6 +159,7 @@ class _Recording:
             "version": JOURNAL_VERSION,
             "tokens": count,
             "turn": key,
+            "sampler_logprobs": turn.old_logprobs,
             "files": self.digests,
             "bytes": sum((self.folder / name).stat().st_size for name in self.digests),
         }
@@ -184,7 +186,7 @@ class CaptureDirectory:
             turn = sample(recording)
             key = _turn_key(turn)
             destination = self.path / key
-            recording.finish(len(turn.completion_token_ids), key)
+            recording.finish(turn, key)
             if destination.exists():
                 self.require(turn)
             else:
@@ -207,6 +209,7 @@ class CaptureDirectory:
                 manifest["version"] == JOURNAL_VERSION
                 and manifest["tokens"] == count
                 and manifest["turn"] == key
+                and manifest["sampler_logprobs"] == list(turn.old_logprobs)
                 and names == manifest["files"].keys()
                 and all((folder / name).is_file() for name in names)
             ):
@@ -289,20 +292,15 @@ class CapturedTurn(RetainedCheckpointTurn):
                 del batch
                 mx.clear_cache()
 
-        scores = []
-
-        def observe(score):
-            mx.eval(score)
-            scores.append(score)
-
+        # The live pilot uses the generation forward for token probabilities.
+        # MLX can return a different primal inside a VJP on the full BF16 model.
+        drift = self._check_scores(mx.array(manifest["sampler_logprobs"]), 0.0)
         totals = self._backward(
             read_checked(self.folder / "end.safetensors"),
             chain(undo(), reversed(prompt)),
             advantage,
             check_decode_boundary=check_boundary,
-            observe_scores=observe,
         )
-        drift = self._check_scores(mx.concatenate(scores[::-1]), 0.0)
         self.capture.scored_turns += 1
         self.capture.scored_tokens += count
         self.capture.read_bytes += manifest["bytes"]

@@ -10,6 +10,7 @@ import mlx.core as mx
 from mlx.utils import tree_flatten, tree_unflatten
 
 from apple_harness_adapter.backends.inkling import InklingPiPolicy
+from apple_harness_adapter.backends.inkling_capture import CapturedTurn
 from apple_harness_adapter.backends.inkling_experts import expert_vjp
 from apple_harness_adapter.backends.inkling_journal import JournaledTurn
 from apple_harness_adapter.backends.inkling_runtime import MODEL, REVISION, file_digest
@@ -58,8 +59,25 @@ def saved_inputs(source):
     return rollouts, metrics, receipt
 
 
+class AuditedTurn(CapturedTurn):
+    """Verify each rewound cache with the ordinary one-token forward before its pullback."""
+
+    def _vjp(self, before, after, span, cache_grad, advantage, *, checkpoint_layers=True):
+        first, _, targets = span
+        if targets is not None:
+            index = first - len(self.turn.prompt_token_ids) + 1
+            _, scores = self._transition(before, before.tensors, span)
+            if scores.item() != self.turn.old_logprobs[index]:
+                raise ValueError(f"Reconstructed cache changed the forward score at token {index}")
+        return super()._vjp(
+            before, after, span, cache_grad, advantage, checkpoint_layers=checkpoint_layers
+        )
+
+
 class FrozenPolicy(InklingPiPolicy):
     """Force only the sampling decision. MLX-LM still computes each probability and cache."""
+
+    _captured_turn = AuditedTurn
 
     def _draw(self, logprobs, temperature):
         return mx.array([next(self.tokens)])
