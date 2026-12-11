@@ -5,15 +5,16 @@ import asyncio
 import json
 import platform
 import tomllib
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 from dataclasses import asdict
-from functools import partial
 from math import isfinite
 from pathlib import Path
 from time import monotonic
 from uuid import uuid4
+from tempfile import TemporaryDirectory
 
 from .backends import DEFAULT_MODELS, DEFAULT_REVISIONS, backend_class
+from .backends.inkling_runtime import SCORER, execution_runtime, validate_checkpoint_config
 from .trace import Rollout
 
 # Used by existing Inkling profiling scripts.
@@ -37,17 +38,39 @@ def smoke(policy, args) -> dict:
     resident_gib = mx.get_active_memory() / 2**30
     effort = "high" if args.backend == "inkling-pi" else "none"
     prompt = policy.prompt_ids([{"role": "user", "content": "Say hello."}], None, effort)
+    if policy.backend == "inkling-pi":
+        with TemporaryDirectory() as scratch, policy.decode_capture(Path(scratch)) as capture:
+            turn = policy.sample(prompt, 8, args.temperature)
+            with policy.scoring():
+                loss, drift, grad, _, _ = policy.cached_gradient(turn, 1.0, 1, 0.0)
+            norm = gradient_norm(grad)
+            if not isfinite(norm) or norm <= 0:
+                raise RuntimeError("Inkling decode capture produced an invalid gradient")
+            return capture.metrics() | {
+                "targets": list(policy.targets),
+                "trainable_parameters": policy.trainable_count,
+                "sampled_tokens": len(turn.completion_token_ids),
+                "prompt_tokens": len(prompt),
+                "loss": loss,
+                "gradient_norm": norm,
+                "max_logprob_drift": drift,
+                "peak_mlx_gib": mx.get_peak_memory() / 2**30,
+                "probe_seconds": monotonic() - started,
+            }
     turn = policy.sample(prompt, 8, args.temperature)
+    score = policy.score
+    if args.gradient_checkpointing and policy.checkpointed_score is not None:
+        score = policy.checkpointed_score
 
     def diagnostic_loss(model):
-        return -policy.score(model, turn).mean()
+        return -score(model, turn).mean()
 
     checkpoint = policy.checkpoint_layers if args.gradient_checkpointing else None
     with (checkpoint or nullcontext)():
         loss, grad = nn.value_and_grad(policy.model, diagnostic_loss)(policy.model)
         mx.eval(loss, grad)
     norm = gradient_norm(grad)
-    drift = mx.max(mx.abs(policy.score(policy.model, turn) - mx.array(turn.old_logprobs))).item()
+    drift = mx.max(mx.abs(score(policy.model, turn) - mx.array(turn.old_logprobs))).item()
     result = {
         "target": policy.targets[0],
         "targets": list(policy.targets),
@@ -75,20 +98,38 @@ def toy_step(policy, args) -> dict:
     content = "Pick either red or blue at random. Reply with just the chosen word."
     prompt = policy.toy_prompt_ids([{"role": "user", "content": content}])
     args.output.mkdir(parents=True, exist_ok=False)
-    rollouts = []
-    answers = []
-    for _ in range(args.attempts):
-        turn = policy.sample(prompt, 16, args.temperature)
-        answer = policy.toy_answer(turn.completion_token_ids)
-        rollouts.append(Rollout("pick-red", (turn,), float(answer == "red"), 0))
-        answers.append(answer)
-    write_json(args.output / "rollouts.json", [asdict(rollout) for rollout in rollouts])
-    trainer = GRPO(policy, args.learning_rate, args.max_logprob_drift)
-    result = trainer.update(rollouts) | {"answers": answers}
+    with ExitStack() as scope:
+        if policy.backend == "inkling-pi":
+            scratch = scope.enter_context(TemporaryDirectory(dir=args.output))
+            scope.enter_context(policy.decode_capture(Path(scratch)))
+        rollouts = []
+        answers = []
+        for _ in range(args.attempts):
+            turn = policy.sample(prompt, 16, args.temperature)
+            answer = policy.toy_answer(turn.completion_token_ids)
+            rollouts.append(Rollout("pick-red", (turn,), float(answer == "red"), 0))
+            answers.append(answer)
+        write_json(args.output / "rollouts.json", [asdict(rollout) for rollout in rollouts])
+        trainer = GRPO(policy, args.learning_rate, args.max_logprob_drift)
+        result = trainer.update(rollouts) | {"answers": answers}
     if result["updated"]:
         policy.save(args.output / "adapter")
     write_json(args.output / "metrics.json", result)
     return result
+
+
+def validated_adapter(adapter):
+    """Bind warm starts to weights from a compatible committed optimizer update."""
+    from .checkpoint import read_config, verify_commit
+
+    group = adapter.resolve().parent
+    config = read_config(group.parent)
+    validate_checkpoint_config(config)
+    result = json.loads((group / "metrics.json").read_text())
+    if adapter.resolve() != group / "adapter" or not result["updated"]:
+        raise ValueError("Expected a committed Inkling training adapter")
+    verify_commit(config, group, result)
+    return result["checkpoint_sha256"]["adapter/adapters.safetensors"]
 
 
 def harbor_run(policy, args) -> dict:
@@ -100,7 +141,9 @@ def harbor_run(policy, args) -> dict:
         COLLECTION_FILE,
         ScoringCheckpoint,
         commit_group,
+        group_identity,
         load_scoring_collection,
+        read_config,
         lock_run,
         prepare_run,
         save_scoring_collection,
@@ -132,108 +175,80 @@ def harbor_run(policy, args) -> dict:
     }
     if not args.score_block_size:
         config.pop("score_block_size")
-    reuse_prefill = getattr(args, "reuse_inkling_prefill", False)
-    if not reuse_prefill:
-        config.pop("reuse_inkling_prefill", None)
-    prefill_scope = policy.reuse_prompt_prefill if reuse_prefill else nullcontext
-    use_journal = getattr(args, "inkling_cache_journal", False)
-    if not use_journal:
-        config.pop("inkling_cache_journal", None)
-    scoring_scope = policy.journal_scoring if use_journal else prefill_scope
-    if use_journal and reuse_prefill:
-        scoring_scope = partial(policy.journal_scoring, reuse_prefill=True)
-    share_prompt = getattr(args, "inkling_shared_prompt_backward", False)
-    if share_prompt:
-        scoring_scope = nullcontext
-    else:
-        config.pop("inkling_shared_prompt_backward", None)
-    with lock_run(args.output, args.resume):
+    capture_decode = policy.backend == "inkling-pi" and trainer is not None
+    with lock_run(args.output, args.resume), ExitStack() as group_scope:
+        if capture_decode:
+            config["scorer"] = SCORER
+            config["execution_runtime"] = execution_runtime(harbor=True)
+            if args.resume:
+                previous = read_config(args.output)
+                validate_checkpoint_config(previous)
+                config["run_id"] = previous["run_id"]
+            else:
+                config["run_id"] = uuid4().hex
+            if args.adapter:
+                config["initial_adapter_sha256"] = validated_adapter(args.adapter)
         metrics = prepare_run(args.output, config, args.resume, policy, optimizer)
         for step in range(len(metrics), args.steps):
             group_started = monotonic()
             task = args.task[step % len(args.task)]
             directory = args.output / f"group-{step + 1:04d}"
-            recoverable_scoring = use_journal and trainer is not None
-            has_collection = recoverable_scoring and (directory / COLLECTION_FILE).is_file()
+            identity = group_identity(config, directory) if capture_decode else None
+            has_collection = capture_decode and (directory / COLLECTION_FILE).is_file()
             directory.mkdir(exist_ok=has_collection)
-            rollouts, collection = [], {}
+            capture = (
+                group_scope.enter_context(policy.decode_capture(directory / "decode-capture"))
+                if capture_decode
+                else None
+            )
             if has_collection:
-                rollouts, collection = load_scoring_collection(directory, policy)
-                if (
-                    not 1 <= len(rollouts) <= args.attempts
-                    or any(row.task != task.name for row in rollouts)
-                ):
-                    raise ValueError(
-                        f"Collected rollouts do not match the scheduled group at {directory}"
-                    )
-            resumed_rollouts = len(rollouts)
-            previous_collection_seconds = collection.get("collection_seconds", 0.0)
-            previous_collection_peak = collection.get("collection_peak_mlx_gib", 0.0)
-            group_started -= previous_collection_seconds
-            efficiency = list(collection.get("efficiency", []))
+                rollouts, collection, key = load_scoring_collection(directory, policy, identity)
+                if len(rollouts) != args.attempts or any(row.task != task.name for row in rollouts):
+                    raise ValueError(f"Collected rollouts do not match the schedule at {directory}")
+                policy.sampling_key = key
+                group_started -= collection["collection_seconds"]
+            else:
+                efficiency = []
 
-            def save_attempt(index, result):
-                write_json(directory / f"attempt-{index + 1:02d}.json", result)
-                if "efficiency" in result:
-                    efficiency.append(
-                        {
-                            key: value
-                            for key, value in result["efficiency"].items()
-                            if key != "tool_spans"
-                        }
-                    )
+                def save_attempt(index, result):
+                    write_json(directory / f"attempt-{index + 1:02d}.json", result)
+                    if "efficiency" in result:
+                        efficiency.append(
+                            {k: v for k, v in result["efficiency"].items() if k != "tool_spans"}
+                        )
 
-            if not has_collection or resumed_rollouts < args.attempts:
-                if resumed_rollouts:
-                    attempt = f"attempt-{resumed_rollouts + 1:02d}"
-                    discarded = directory / "interrupted-attempts" / uuid4().hex
-                    for path in directory.glob(f"{attempt}.*"):
-                        discarded.mkdir(parents=True, exist_ok=True)
-                        path.rename(discarded / path.name)
                 start = monotonic()
                 mx.reset_peak_memory()
-
-                def collection_metrics():
-                    peak_bytes = max([
-                        mx.get_peak_memory(),
-                        *(row["mlx_group_peak_to_date_bytes"] for row in efficiency),
-                    ])
-                    result = {
-                        "collection_seconds": round(
-                            previous_collection_seconds + monotonic() - start, 2
-                        ),
-                        "collection_peak_mlx_gib": max(
-                            previous_collection_peak, round(peak_bytes / 2**30, 3)
-                        ),
-                    }
-                    if efficiency:
-                        result["efficiency"] = efficiency
-                    return result
-
-                def save_collected(progress):
-                    save_scoring_collection(directory, policy, progress, collection_metrics())
-
-                options = (
-                    {"previous_rollouts": rollouts, "save_collected": save_collected}
-                    if recoverable_scoring else {}
+                rollouts = asyncio.run(
+                    collect_harbor(policy, args, directory / "trials", save_attempt, task)
                 )
-                with prefill_scope():
-                    rollouts = asyncio.run(
-                        collect_harbor(policy, args, directory / "trials", save_attempt, task, **options)
+                collection = {
+                    "collection_seconds": round(monotonic() - start, 2),
+                    "collection_peak_mlx_gib": round(
+                        max(
+                            [
+                                mx.get_peak_memory(),
+                                *(r["mlx_group_peak_to_date_bytes"] for r in efficiency),
+                            ]
+                        )
+                        / 2**30,
+                        3,
+                    ),
+                }
+                if efficiency:
+                    collection["efficiency"] = efficiency
+                if capture_decode:
+                    manifests = capture.manifest_hashes(capture.path, rollouts)
+                    save_scoring_collection(
+                        directory, policy, rollouts, collection, identity, manifests
                     )
-                collection = collection_metrics()
-                if recoverable_scoring:
-                    save_scoring_collection(directory, policy, rollouts, collection)
             update, scoring = {"updated": False}, None
             if trainer is not None:
                 start = monotonic()
                 mx.reset_peak_memory()
-                scoring = ScoringCheckpoint(directory) if recoverable_scoring else None
+                scoring = ScoringCheckpoint(directory, capture) if capture_decode else None
                 options = {"checkpoint": scoring} if scoring is not None else {}
-                if share_prompt:
-                    options["group_scorer"] = policy.shared_prompt_gradient
-                with scoring_scope():
-                    update = trainer.update(rollouts, **options)
+                update = trainer.update(rollouts, **options)
                 update |= {
                     "optimization_seconds": round(monotonic() - start, 2),
                     "optimization_peak_mlx_gib": round(mx.get_peak_memory() / 2**30, 3),
@@ -245,30 +260,46 @@ def harbor_run(policy, args) -> dict:
                         update["optimization_peak_mlx_gib"], round(scoring.previous_peak, 3)
                     )
                     update["resumed_scoring_turns"] = scoring.resumed_turns
-                    update["resumed_collection_rollouts"] = resumed_rollouts
-            result = update | {
-                "task": task.name,
-                "harness": config["harness"],
-                "correctness": [rollout.correctness for rollout in rollouts],
-                "tool_calls": [rollout.tool_calls for rollout in rollouts],
-                "safe_agents": args.safe_agents,
-                "blocked_tool_calls": [rollout.blocked_tool_calls for rollout in rollouts],
-                "effective_rewards": [rollout.reward for rollout in rollouts],
-                "turns": [len(rollout.turns) for rollout in rollouts],
-            } | collection
+                    update["resumed_collection_rollouts"] = len(rollouts)
+            result = (
+                update
+                | {
+                    "task": task.name,
+                    "harness": config["harness"],
+                    "correctness": [rollout.correctness for rollout in rollouts],
+                    "tool_calls": [rollout.tool_calls for rollout in rollouts],
+                    "safe_agents": args.safe_agents,
+                    "blocked_tool_calls": [rollout.blocked_tool_calls for rollout in rollouts],
+                    "effective_rewards": [rollout.reward for rollout in rollouts],
+                    "turns": [len(rollout.turns) for rollout in rollouts],
+                }
+                | collection
+            )
+            if capture is not None:
+                result.update(capture.metrics())
+                turns = [turn for rollout in rollouts for turn in rollout.turns]
+                if result["updated"] and (
+                    result["decode_capture_turns"] != len(turns)
+                    or result["decode_capture_tokens"] != result["sampled_tokens"]
+                ):
+                    raise RuntimeError("Incomplete decode capture coverage")
+                result["group_identity"] = identity
+                result["optimizer_step"] = optimizer.step.item()
             commit_group(directory, result, policy, optimizer, group_started=group_started)
             if scoring is not None:
                 (directory / COLLECTION_FILE).unlink(missing_ok=True)
                 scoring.path.unlink(missing_ok=True)
-                scoring.shared_path.unlink(missing_ok=True)
+            if capture is not None:
+                capture.cleanup()
+            group_scope.close()
             metrics.append(result)
     return {"groups": metrics}
 
 
 def training_options(parser) -> None:
-    parser.add_argument("--attempts", type=int, default=8)
+    parser.add_argument("--attempts", type=int)
     parser.add_argument("--learning-rate", type=float)
-    parser.add_argument("--max-logprob-drift", type=float, default=0.2)
+    parser.add_argument("--max-logprob-drift", type=float)
     parser.add_argument("--output", type=Path, required=True)
 
 
@@ -306,23 +337,7 @@ def main() -> None:
     harbor.add_argument(
         "--score-block-size",
         type=int,
-        default=0,
         help="score with the sampler's cached prefill and up to this many tokens per decode block",
-    )
-    harbor.add_argument(
-        "--reuse-inkling-prefill",
-        action="store_true",
-        help="reuse matching prompt chunks within an Inkling Pi training group",
-    )
-    harbor.add_argument(
-        "--inkling-cache-journal",
-        action="store_true",
-        help="use the experimental one-token cache journal during Inkling Pi scoring",
-    )
-    harbor.add_argument(
-        "--inkling-shared-prompt-backward",
-        action="store_true",
-        help="pilot shared prompt gradients across consecutive Inkling Pi turns",
     )
     harbor.add_argument("--adapter", type=Path, help="initialize from a saved adapter")
     harbor.add_argument("--reward-key")
@@ -338,6 +353,15 @@ def main() -> None:
     harbor.add_argument("--effort", choices=("none", "minimal", "low", "medium", "high"))
     args = parser.parse_args()
     inkling_pi = args.backend == "inkling-pi"
+    if args.command != "smoke" and args.max_logprob_drift is None:
+        args.max_logprob_drift = (
+            0.0 if inkling_pi and not getattr(args, "collect_only", False) else 0.2
+        )
+    if inkling_pi and args.command != "smoke" and not getattr(args, "collect_only", False):
+        if args.max_logprob_drift != 0:
+            parser.error("Inkling Pi training requires --max-logprob-drift 0")
+    if args.command != "smoke" and args.attempts is None:
+        args.attempts = 2 if inkling_pi else 8
     if args.temperature is None:
         args.temperature = 1.0 if inkling_pi else 0.8
     if args.command != "smoke" and args.learning_rate is None:
@@ -350,7 +374,7 @@ def main() -> None:
         if inkling_pi and args.harness != "pi":
             parser.error("The Inkling Pi recipe requires the Pi harness")
         defaults = {
-            "max_context": 8192 if inkling_pi else 4096,
+            "max_context": 16384 if inkling_pi else 4096,
             "max_output": 4096 if inkling_pi else 128,
             "max_turns": 50 if inkling_pi else 4,
             "effort": "high" if inkling_pi else "none",
@@ -361,16 +385,27 @@ def main() -> None:
                 setattr(args, name, default)
         if min(args.steps, args.max_turns, args.max_output, args.max_context) < 1:
             parser.error("Steps and token/turn limits must be positive")
+        if args.score_block_size is None:
+            args.score_block_size = int(inkling_pi and not args.collect_only)
         if args.score_block_size < 0:
             parser.error("Score block size must be nonnegative")
-        if args.reuse_inkling_prefill and not inkling_pi:
-            parser.error("Prefill reuse requires the Inkling Pi backend")
-        if args.inkling_shared_prompt_backward:
-            args.inkling_cache_journal = True
-        if args.inkling_cache_journal:
-            if not inkling_pi or args.score_block_size > 1:
-                parser.error("The cache journal requires the Inkling Pi backend and one-token scoring")
-            args.score_block_size = 1
+        if inkling_pi and not args.collect_only:
+            if args.score_block_size != 1 or not args.gradient_checkpointing:
+                parser.error(
+                    "Inkling Pi requires one-token decode capture and gradient checkpointing"
+                )
+            if args.resume:
+                from .checkpoint import read_config
+
+                try:
+                    previous = read_config(args.output)
+                    validate_checkpoint_config(previous)
+                    if previous.get("execution_runtime") != execution_runtime(harbor=True):
+                        raise ValueError("Resume requires the recorded Inkling execution runtime")
+                except (OSError, ValueError) as exc:
+                    parser.error(str(exc))
+            if args.adapter:
+                validated_adapter(args.adapter)
         for path in args.task:
             try:
                 with (path / "task.toml").open("rb") as task_file:
@@ -388,10 +423,16 @@ def main() -> None:
 
     try:
         policy_class = backend_class(args.backend)
+        if inkling_pi and args.command == "harbor":
+            execution_runtime(harbor=True)
         policy_class.validate_scoring(
             getattr(args, "gradient_checkpointing", False), getattr(args, "score_block_size", 0)
         )
     except ModuleNotFoundError as exc:
+        if inkling_pi:
+            parser.error(
+                f"Missing {exc.name}. Install with uv sync --locked --extra inkling --extra harbor"
+            )
         if exc.name in {"mlx", "mlx_lm"}:
             parser.error("Install the Apple backend with `uv sync --extra apple`")
         raise
@@ -402,7 +443,10 @@ def main() -> None:
     args.revision = args.revision or DEFAULT_REVISIONS.get(args.model)
     if args.rank is None:
         args.rank = policy_class.default_rank
-    policy = policy_class(args.model, args.revision, args.rank, args.seed)
+    try:
+        policy = policy_class(args.model, args.revision, args.rank, args.seed)
+    except ValueError as exc:
+        parser.error(str(exc))
     if adapter := getattr(args, "adapter", None):
         policy.load_adapter(adapter)
     result = {"smoke": smoke, "toy-step": toy_step, "harbor": harbor_run}[args.command](

@@ -29,6 +29,28 @@ def test_completed_groups_have_both_rollouts_and_training_state(tmp_path):
     with pytest.raises(ValueError, match="training checkpoint"):
         night.inspect_groups(tmp_path)
     (group / "training.safetensors").touch()
+    with pytest.raises(ValueError, match="Missing committed Inkling configuration"):
+        night.inspect_groups(tmp_path)
+    from apple_harness_adapter.backends.inkling_runtime import SCORER
+    from apple_harness_adapter.backends.inkling_runtime import checkpoint_files, group_identity
+
+    config = {
+        "scorer": SCORER,
+        "backend": "inkling-pi",
+        "execution_runtime": {"gpu": "test"},
+        "run_id": "88d009d1689a4cdc9178c457d8f82af5",
+    }
+    (tmp_path / "config.json").write_text(json.dumps(config))
+    (group / "metrics.json").write_text(
+        json.dumps(
+            {
+                "updated": False,
+                "effective_rewards": [0, 0],
+                "group_identity": group_identity(config, group),
+                "checkpoint_sha256": checkpoint_files(group, False),
+            }
+        )
+    )
     assert night.inspect_groups(tmp_path) == (1, False)
 
 
@@ -37,8 +59,8 @@ def test_launch_command_keeps_two_rollouts_and_resumes():
     command = night.command_for(args, resume=True)
     assert command[command.index("--attempts") + 1] == "2"
     assert command[command.index("--steps") + 1] == "100"
-    assert "--reuse-inkling-prefill" in command
-    assert "--inkling-shared-prompt-backward" in command
+    assert command[:3] == [sys.executable, "-m", "apple_harness_adapter.cli"]
+    assert not any("backward" in arg or "capture" in arg for arg in command)
     assert command[-1] == "--resume"
 
 
@@ -71,8 +93,10 @@ def test_preflight_detects_an_active_python_trainer_with_a_long_path(monkeypatch
 
 @pytest.mark.parametrize(
     ("now", "existing", "expected"),
-    [(datetime(2026, 12, 2, 14), False, "outside_overnight_window"),
-     (datetime(2026, 12, 2, 1), True, "session_already_recorded_for_this_night")],
+    [
+        (datetime(2026, 12, 2, 14), False, "outside_overnight_window"),
+        (datetime(2026, 12, 2, 1), True, "session_already_recorded_for_this_night"),
+    ],
 )
 def test_overnight_start_checks_the_previous_evening_and_existing_session(
     tmp_path, monkeypatch, capsys, now, existing, expected
@@ -81,14 +105,29 @@ def test_overnight_start_checks_the_previous_evening_and_existing_session(
     if existing:
         receipts = tmp_path / "training-sessions"
         receipts.mkdir()
-        (receipts / "session-01.json").write_text(json.dumps({
-            "started_at": datetime(2026, 12, 1, 22).astimezone().isoformat(),
-            "elapsed_seconds": 25.0,
-        }))
+        (receipts / "session-01.json").write_text(
+            json.dumps(
+                {
+                    "started_at": datetime(2026, 12, 1, 22).astimezone().isoformat(),
+                    "elapsed_seconds": 25.0,
+                }
+            )
+        )
     monkeypatch.setattr(night, "time", now.timestamp)
     monkeypatch.setattr(
-        sys, "argv", ["night.py", "--output", str(output), "--task", "released-task",
-                      "--measured-peak-gib", "50", "--night-start-hour", "22"],
+        sys,
+        "argv",
+        [
+            "night.py",
+            "--output",
+            str(output),
+            "--task",
+            "released-task",
+            "--measured-peak-gib",
+            "50",
+            "--night-start-hour",
+            "22",
+        ],
     )
     monkeypatch.setattr(night, "memory_status", lambda *_: pytest.fail("Started a second session"))
     night.main()
@@ -132,7 +171,8 @@ def test_termination_lets_the_owned_trainer_exit():
     )
     with subprocess.Popen(
         [sys.executable, "-c", supervisor, spec.origin, child],
-        stdout=subprocess.PIPE, text=True,
+        stdout=subprocess.PIPE,
+        text=True,
     ) as process:
         try:
             assert select.select([process.stdout], [], [], 5)[0]
@@ -142,3 +182,36 @@ def test_termination_lets_the_owned_trainer_exit():
         finally:
             if process.poll() is None:
                 process.kill()
+
+
+@pytest.mark.parametrize("outcome", ["deadline", "trainer_error", "spawn_error"])
+def test_session_receipt_preserves_command_deadline_and_failure(tmp_path, monkeypatch, outcome):
+    output = tmp_path / "session"
+    monkeypatch.setattr(
+        sys, "argv", ["night.py", "--output", str(output), "--task", "fixture", "--seconds", "60"]
+    )
+    monkeypatch.setattr(night, "memory_status", lambda *_: {"loaded_inference_models": 0})
+
+    def worker(command, log, seconds):
+        assert seconds == 60
+        if outcome == "spawn_error":
+            raise OSError("cannot launch")
+        return (42, "exited", 1.0) if outcome == "trainer_error" else (-2, "session_deadline", 60.0)
+
+    monkeypatch.setattr(night, "run_window", worker)
+    if outcome == "deadline":
+        night.main()
+    else:
+        with pytest.raises((OSError, SystemExit)):
+            night.main()
+    receipt = json.loads((tmp_path / "session-sessions/session-01.json").read_text())
+    assert receipt["command"][1:3] == ["-m", "apple_harness_adapter.cli"]
+    assert receipt["limit_seconds"] == 60
+    assert (
+        receipt["stop_reason"]
+        == {
+            "deadline": "session_deadline",
+            "trainer_error": "exited",
+            "spawn_error": "process_error",
+        }[outcome]
+    )

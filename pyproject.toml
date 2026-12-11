@@ -14,6 +14,16 @@ dependencies = []
 
 [project.optional-dependencies]
 apple = ["huggingface-hub", "mlx>=0.32.3,<0.33", "mlx-lm"]
+inkling = [
+    "huggingface-hub",
+    "mlx==0.32.4",
+    "mlx-metal==0.32.4; sys_platform == 'darwin'",
+    "mlx-lm",
+    "numpy==2.5.5",
+    "safetensors==0.8.0",
+    "transformers==5.24.1",
+    "tokenizers==0.23.3",
+]
 harbor = ["harbor==0.25.0", "openenv", "safeagents", "atif-scan==0.8.24"]
 
 [project.scripts]
@@ -21,6 +31,9 @@ apple-harness = "apple_harness_adapter.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8,<10", "ruff>=0.15,<0.16"]
+
+[tool.uv]
+conflicts = [[{extra = "apple"}, {extra = "inkling"}]]
 
 [tool.uv.sources]
 mlx-lm = { git = "https://github.com/ml-explore/mlx-lm.git", rev = "de9a97b3080b56a8f8de5846c0562c7a84ffba85" }

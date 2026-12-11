@@ -239,7 +239,7 @@ def training_rollout(
 
 
 async def collect_harbor(
-    policy, args, trials_dir, save_attempt, task, *, previous_rollouts=(), save_collected=None
+    policy, args, trials_dir, save_attempt, task
 ) -> list[Rollout]:
     harness_name = getattr(args, "harness", DEFAULT_HARNESS)
     harness = HARNESSES[harness_name]
@@ -343,8 +343,8 @@ async def collect_harbor(
         ) as client:
             reset = CAPTURE_CLIENT.set(client)
             try:
-                rollouts = list(previous_rollouts)
-                for attempt in range(len(rollouts), args.attempts):
+                rollouts = []
+                for attempt in range(args.attempts):
                     audit = SafetyAudit(args.safe_agents)
                     attempt_token = safety_attempt.set(audit)
                     telemetry = (
@@ -410,8 +410,6 @@ async def collect_harbor(
                         rollouts.append(rollout)
                     finally:
                         save_attempt(attempt, record)
-                    if save_collected is not None:
-                        save_collected(rollouts)
                 return rollouts
             finally:
                 CAPTURE_CLIENT.reset(reset)

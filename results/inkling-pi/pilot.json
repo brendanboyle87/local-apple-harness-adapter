@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "baseline_status": "superseded",
+  "numerical_status": "invalid",
   "superseded_reason": "Shared-prompt backward failed the long-context gradient and AdamW update acceptance checks.",
   "validated_live_baseline": "live-decode-pilot.json",
   "hardware": {

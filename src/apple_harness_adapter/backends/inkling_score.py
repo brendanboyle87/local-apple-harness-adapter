@@ -105,6 +105,8 @@ class PromptPrefix:
 class CachedTurn:
     """Materialize cache boundaries and recompute each segment during backward."""
 
+    checkpoint_decode = True
+
     def __init__(self, policy, turn: Turn, block_size: int, *, prefill: PromptPrefix | None = None):
         if block_size < 1:
             raise ValueError("Cached scoring requires a positive completion block size")
@@ -137,7 +139,17 @@ class CachedTurn:
             logprobs = chosen - mx.logsumexp(logprobs, axis=-1)
         return _CacheState.capture(cache), logprobs
 
-    def _vjp(self, before, after, span, cache_grad, advantage, *, checkpoint_layers=True):
+    def _vjp(
+        self,
+        before,
+        after,
+        span,
+        cache_grad,
+        advantage,
+        *,
+        checkpoint_layers=True,
+        observe_scores=None,
+    ):
         parameters = self.parameters
         names = list(parameters)
         cache_names = list(before.tensors)
@@ -161,11 +173,13 @@ class CachedTurn:
             cotangents.append(mx.full((len(targets),), -advantage, mx.float32))
         try:
             with _checkpoint_cached_layers() if checkpoint_layers else nullcontext():
-                _, gradients = mx.vjp(
+                outputs, gradients = mx.vjp(
                     forward, [*parameters.values(), *before.tensors.values()], cotangents
                 )
         finally:
             self.model.update(tree_unflatten(list(parameters.items())))
+        if observe_scores is not None and targets is not None:
+            observe_scores(outputs[-1])
         return gradients[:count], dict(zip(cache_names, gradients[count:], strict=True))
 
     def _forward(self, stride):
@@ -239,7 +253,12 @@ class CachedTurn:
                 states.append(state)
             for index in reversed(range(len(segment))):
                 weights, cache_grad = self._vjp(
-                    states[index], states[index + 1], segment[index], cache_grad, advantage
+                    states[index],
+                    states[index + 1],
+                    segment[index],
+                    cache_grad,
+                    advantage,
+                    checkpoint_layers=self.checkpoint_decode or segment[index][2] is None,
                 )
                 totals = [
                     total + value.astype(mx.float32)
@@ -254,3 +273,12 @@ class CachedTurn:
             end = first
         gradient = tree_unflatten(list(zip(self.parameters, totals, strict=True)))
         return -advantage * len(self.turn.completion_token_ids), drift, gradient
+
+
+class IndependentOneTokenTurn(CachedTurn):
+    """Materialized diagnostic oracle with the validated prompt-only layer checkpoints."""
+
+    checkpoint_decode = False
+
+    def __init__(self, policy, turn):
+        super().__init__(policy, turn, 1)

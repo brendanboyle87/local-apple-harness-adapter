@@ -56,7 +56,7 @@ class _CacheUndo:
         for name, edit in self.edits.items():
             value = mx.array(after.tensors[name])
             if value.shape[2] != edit.size:
-                value = value[:, :, :edit.size, :]
+                value = value[:, :, : edit.size, :]
             if edit.evicted is not None:
                 value[:, :, edit.slot : edit.slot + 1, :] = edit.evicted
             tensors[name] = value
@@ -154,42 +154,63 @@ class JournaledTurn(CachedTurn):
         super().__init__(policy, turn, 1)
         self.journal_prefill = journal_prefill
 
-    def _pullback(self, state, first_span, advantage, max_logprob_drift):
-        journal, scores = [], []
-        pending = []
-        prefill = self.journal_prefill if first_span == 0 else None
+    def _prompt_journal(self, state):
+        journal = []
+        prefill = self.journal_prefill
         reused = prefill.start(self.turn.prompt_token_ids) if prefill is not None else 0
-        for index, span in enumerate(self.spans[first_span:]):
+        for index, span in enumerate(self.spans):
+            if span[2] is not None:
+                break
             before = state
             if index < reused:
-                state, logprobs = prefill.states[index], None
+                state = prefill.states[index]
             else:
-                state, logprobs = self._transition(before, before.tensors, span)
-            if logprobs is None:
-                journal.append(before)
-                mx.eval(state.tensors)
-                if prefill is not None and index >= reused and span[1] % prefill.step_size == 0:
-                    prefill.states.append(state)
-            else:
-                undo = _CacheUndo.capture(before, state)
-                pending.append(undo)
-                mx.eval(state.tensors, logprobs, [edit.evicted for edit in undo.edits.values()])
-                scores.append(logprobs)
-                if len(pending) == _CACHE_EDIT_BATCH:
-                    journal.append(_UndoBatch.pack(pending))
-                    pending = []
-                    mx.clear_cache()
+                state, _ = self._transition(before, before.tensors, span)
+            journal.append(before)
+            mx.eval(state.tensors)
+            if prefill is not None and index >= reused and span[1] % prefill.step_size == 0:
+                prefill.states.append(state)
+        return state, journal
+
+    def loss_and_grad(self, advantage, max_logprob_drift):
+        initial = _CacheState.capture(self.model.make_cache())
+        state, journal = self._prompt_journal(initial)
+        pending, scores = [], []
+        for span in self.spans[len(journal) :]:
+            before = state
+            state, logprobs = self._transition(before, before.tensors, span)
+            undo = _CacheUndo.capture(before, state)
+            pending.append(undo)
+            mx.eval(state.tensors, logprobs, [edit.evicted for edit in undo.edits.values()])
+            scores.append(logprobs)
+            if len(pending) == _CACHE_EDIT_BATCH:
+                journal.append(_UndoBatch.pack(pending))
+                pending = []
+                mx.clear_cache()
         journal.extend(pending)
         drift = self._check_scores(mx.concatenate(scores), max_logprob_drift)
+        totals = self._backward(state, _reverse_journal(journal), advantage)
+        gradient = tree_unflatten(list(zip(self.parameters, totals, strict=True)))
+        return -advantage * len(self.turn.completion_token_ids), drift, gradient
 
+    def _backward(
+        self, state, entries, advantage, *, check_decode_boundary=None, observe_scores=None
+    ):
         totals = [mx.zeros(weight.shape, dtype=mx.float32) for weight in self.parameters.values()]
         cache_grad = {}
-        for span, entry in zip(
-            reversed(self.spans[first_span:]), _reverse_journal(journal), strict=True
-        ):
+        for span, entry in zip(reversed(self.spans), entries, strict=True):
+            if check_decode_boundary is not None and span[2] is None:
+                check_decode_boundary(state)
+                check_decode_boundary = None
             before = entry.rewind(state) if isinstance(entry, _CacheUndo) else entry
             weights, cache_grad = self._vjp(
-                before, state, span, cache_grad, advantage, checkpoint_layers=span[2] is None
+                before,
+                state,
+                span,
+                cache_grad,
+                advantage,
+                checkpoint_layers=span[2] is None,
+                observe_scores=observe_scores,
             )
             totals = [
                 total + value.astype(mx.float32)
@@ -197,10 +218,6 @@ class JournaledTurn(CachedTurn):
             ]
             mx.eval(totals, cache_grad, before.tensors)
             state = before
-        return drift, totals, cache_grad
-
-    def loss_and_grad(self, advantage: float, max_logprob_drift: float):
-        initial = _CacheState.capture(self.model.make_cache())
-        drift, totals, _ = self._pullback(initial, 0, advantage, max_logprob_drift)
-        gradient = tree_unflatten(list(zip(self.parameters, totals, strict=True)))
-        return -advantage * len(self.turn.completion_token_ids), drift, gradient
+        if check_decode_boundary is not None:
+            check_decode_boundary(state)
+        return totals

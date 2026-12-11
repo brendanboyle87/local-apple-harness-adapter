@@ -26,12 +26,20 @@ class GRPO:
         max_logprob_drift: float,
         *,
         gradient_checkpointing: bool = False,
-        score_block_size: int = 0,
+        score_block_size: int | None = None,
     ):
         if not isfinite(learning_rate) or learning_rate <= 0:
             raise ValueError("Learning rate must be finite and positive")
-        if not isfinite(max_logprob_drift) or max_logprob_drift <= 0:
+        if policy.backend == "inkling-pi" and max_logprob_drift != 0:
+            raise ValueError("Inkling Pi requires exact token scores (zero log-probability drift)")
+        if policy.backend != "inkling-pi" and (
+            not isfinite(max_logprob_drift) or max_logprob_drift <= 0
+        ):
             raise ValueError("Log-probability tolerance must be finite and positive")
+        if score_block_size is None:
+            score_block_size = int(policy.backend == "inkling-pi")
+        if policy.backend == "inkling-pi" and score_block_size != 1:
+            raise ValueError("Inkling Pi training requires one-token decode capture")
         if score_block_size < 0:
             raise ValueError("Score block size must be nonnegative")
         policy.validate_scoring(gradient_checkpointing, score_block_size)
@@ -65,11 +73,6 @@ class GRPO:
             (loss, drift), grad = self.loss_and_grad(self.policy.model, turn, advantage)
         batched_drift = drift = drift.item()
         replayed = isfinite(drift) and drift > self.max_logprob_drift
-        if replayed and self.policy.backend == "inkling-pi":
-            loss, drift, grad, _, _ = self.policy.cached_gradient(
-                turn, advantage, 32, self.max_logprob_drift
-            )
-            return loss, drift, grad, replayed, batched_drift
         if replayed:
             replay = self.policy.replay_sampling_logprobs(turn)
             drift = mx.max(mx.abs(replay - mx.array(turn.old_logprobs))).item()
@@ -97,7 +100,9 @@ class GRPO:
                 )
                 scored["cached_block_sizes"].append(block)
             else:
-                loss, drift, grad, repeated, raw_drift = self._batched_turn_gradient(turn, advantage)
+                loss, drift, grad, repeated, raw_drift = self._batched_turn_gradient(
+                    turn, advantage
+                )
                 replayed += repeated
             grad = tree_map(lambda value: value * weight, grad)
             gradients = grad if gradients is None else tree_map(lambda a, b: a + b, gradients, grad)
@@ -109,36 +114,7 @@ class GRPO:
                 checkpoint.save(gradients, scored | {"turns": turn_number})
         return gradients, scored | {"replayed_turns": replayed}
 
-    def _score_shared(self, turns, scorer, saved, checkpoint):
-        if saved is not None:
-            gradients, scored = saved
-            if scored["turns"] != len(turns) or "shared_prompt_chunks" not in scored:
-                raise ValueError("Shared prompt scoring requires a complete group gradient")
-            return gradients, scored
-        if checkpoint is None:
-            gradients, drift, shared_chunks = scorer(turns, self.max_logprob_drift)
-        else:
-            gradients, drift, shared_chunks = scorer(
-                turns, self.max_logprob_drift, checkpoint=checkpoint
-            )
-        if not 0 <= drift <= self.max_logprob_drift:
-            raise RuntimeError(f"Shared prompt scoring exceeded the log-probability limit: {drift}")
-        scored = {
-            "loss": sum(
-                -advantage * len(turn.completion_token_ids) * weight
-                for turn, advantage, weight in turns
-            ),
-            "max_drift": drift,
-            "max_batched_drift": drift,
-            "cached_block_sizes": [1] * len(turns),
-            "shared_prompt_chunks": shared_chunks,
-            "replayed_turns": 0,
-        }
-        if checkpoint is not None:
-            checkpoint.save(gradients, scored | {"turns": len(turns)})
-        return gradients, scored
-
-    def update(self, rollouts: list[Rollout], *, checkpoint=None, group_scorer=None) -> dict:
+    def update(self, rollouts: list[Rollout], *, checkpoint=None) -> dict:
         advantages = group_advantages(rollouts)
         metrics = {
             "rewards": [rollout.reward for rollout in rollouts],
@@ -157,16 +133,16 @@ class GRPO:
         if saved is not None:
             _, metadata = saved
             if (
-                not isfinite(metadata["loss"])
+                metadata["capture"]["decode_capture_tokens"]
+                != sum(len(turn.completion_token_ids) for turn, _, _ in turns[: metadata["turns"]])
+                or not isfinite(metadata["loss"])
                 or not 0 <= metadata["max_drift"] <= self.max_logprob_drift
                 or metadata["max_batched_drift"] != metadata["max_drift"]
                 or metadata["cached_block_sizes"] != [1] * metadata["turns"]
             ):
                 raise ValueError("Saved scoring progress does not match one-token scoring")
-        if group_scorer is None:
+        with self.policy.scoring() if self.policy.backend == "inkling-pi" else nullcontext():
             gradients, scored = self._score_turns(turns, saved, checkpoint)
-        else:
-            gradients, scored = self._score_shared(turns, group_scorer, saved, checkpoint)
 
         total_loss = scored["loss"]
         norm = gradient_norm(gradients)
@@ -186,8 +162,6 @@ class GRPO:
             raise RuntimeError("Optimizer did not produce a finite, nonzero LoRA update")
         if scored["cached_block_sizes"]:
             metrics["cached_decode_blocks"] = scored["cached_block_sizes"]
-        if "shared_prompt_chunks" in scored:
-            metrics["shared_prompt_chunks"] = scored["shared_prompt_chunks"]
         return metrics | {
             "updated": True,
             "loss": total_loss,

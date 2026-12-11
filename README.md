@@ -41,6 +41,8 @@ Use an Apple Silicon Mac with [uv](https://docs.astral.sh/uv/) and Docker Deskto
 uv sync --locked --python 3.12 --extra apple --extra harbor
 ```
 
+Inkling Pi training uses the pinned `--extra inkling --extra harbor` environment and selects deterministic one-token decode capture by default. Its checkpoints record scorer identity and reject the historical shared-backward runs. [Inkling installation, resume and numerical validation](examples/inkling-pi/README.md)
+
 The first run downloads the pinned model and builds the task image. Rollouts run in ARM64 containers with networking disabled. Before loading a model, run `memory_pressure -Q`, check for trainers and model weights held by local inference servers, and leave headroom for macOS and Docker. Run one model workload at a time.
 
 ## Quick start
@@ -65,7 +67,7 @@ Use the [SmolDataEnvs recipe](examples/smoldataenvs/README.md) for a one-group p
 
 ## Research checkout
 
-The sibling Git repository `../mlx-training-lab` holds the Inkling replay and routing experiments, MLX cached-attention investigation, and CacheGrad studies. Its README indexes the experiments and their pinned runtimes. For the recorded replay, open `research/inkling/10-exact-replay-optimization/README.md` in that checkout. Training recipes and released evaluation evidence live here. [Inkling saved-replay projection](results/inkling-pi/exact-replay-benchmark.json) · [LFM3 release evidence](results/lfm3-pi-breadth/README.md)
+The sibling Git repository `../mlx-training-lab` holds the Inkling replay and routing experiments, MLX cached-attention investigation, and CacheGrad studies. Its README indexes the experiments and their pinned runtimes. The production Inkling scorer and both frozen replay arms run entirely from this repository. Training recipes and released evaluation evidence live here. [Inkling saved-replay projection](results/inkling-pi/exact-replay-benchmark.json) · [LFM3 release evidence](results/lfm3-pi-breadth/README.md)
 
 ## Research context
 

@@ -114,6 +114,10 @@ class MLXPolicy:
     def sample(self, prompt: list[int], limit: int, temperature: float) -> Turn:
         return self._sample(prompt, limit, temperature)
 
+    def _draw(self, logprobs, temperature):
+        self.sampling_key, key = mx.random.split(self.sampling_key)
+        return mx.random.categorical(logprobs / temperature, key=key)
+
     def _sample(
         self,
         prompt: list[int],
@@ -123,6 +127,7 @@ class MLXPolicy:
         prefix_tokens: int = 0,
         prompt_cache: list | None = None,
         on_prefill: Callable[[int], None] | None = None,
+        sample_model=None,
     ) -> Turn:
         if not prompt or limit < 1 or not isfinite(temperature) or temperature <= 0:
             raise ValueError(
@@ -130,8 +135,7 @@ class MLXPolicy:
             )
 
         def sampler(logprobs):
-            self.sampling_key, key = mx.random.split(self.sampling_key)
-            return mx.random.categorical(logprobs / temperature, key=key)
+            return self._draw(logprobs, temperature)
 
         tokens, logprobs = [], []
         request = MODEL_REQUEST.get()
@@ -150,7 +154,7 @@ class MLXPolicy:
         cache_options = {} if prompt_cache is None else {"prompt_cache": prompt_cache}
         stream = generate_step(
             mx.array(prompt[prefix_tokens:]),
-            self.model,
+            self.model if sample_model is None else sample_model,
             max_tokens=limit,
             sampler=sampler,
             stream=mx.default_stream(mx.default_device()),

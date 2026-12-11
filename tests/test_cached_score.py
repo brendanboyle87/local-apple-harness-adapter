@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
@@ -18,13 +19,7 @@ from apple_harness_adapter.backends.inkling_score import (  # noqa: E402
     CachedScoringDrift,
     CachedTurn,
     PromptPrefix,
-    _CacheState,
 )
-from apple_harness_adapter.backends.inkling_shared_prompt import (  # noqa: E402
-    shared_prompt_gradients,
-)
-from apple_harness_adapter.checkpoint import COLLECTION_FILE, ScoringCheckpoint  # noqa: E402
-from apple_harness_adapter.grpo import GRPO  # noqa: E402
 from apple_harness_adapter.telemetry import MODEL_REQUEST  # noqa: E402
 from apple_harness_adapter.trace import Turn  # noqa: E402
 
@@ -45,29 +40,6 @@ class CumulativePolicy(nn.Module):
             cache[0][0].keys = signal[:, -1:]
             cache[0][0].offset += ids.shape[1]
         return mx.stack([signal, -signal], axis=-1)
-
-
-def test_inkling_pi_uses_cached_gradients_when_dense_scores_drift():
-    model = CumulativePolicy()
-    turn = Turn((1,), (0,), (-1.0,), 1.0)
-    cached_gradient = {"weight": mx.array(0.125)}
-
-    def cached(observed, advantage, block, tolerance):
-        assert (observed, advantage, block, tolerance) == (turn, 1.0, 32, 0.2)
-        return -1.0, 0.01, cached_gradient, 1, 0.3
-
-    policy = SimpleNamespace(
-        backend="inkling-pi",
-        model=model,
-        score=lambda model, turn: mx.reshape(-model.weight, (1,)),
-        validate_scoring=lambda *_: None,
-        cached_gradient=cached,
-    )
-    trainer = GRPO(policy, 2e-5, 0.2)
-    loss, drift, gradient, replayed, dense_drift = trainer._batched_turn_gradient(turn, 1.0)
-    assert (loss, drift, replayed) == (-1.0, 0.01, True)
-    assert gradient is cached_gradient
-    assert dense_drift == pytest.approx(0.93)
 
 
 @pytest.mark.parametrize(("block", "repeats"), [(1, 1), (3, 1), (1, 40)])
@@ -150,6 +122,62 @@ def test_sampler_reuses_full_prefill_chunk_with_identical_rng():
     assert reused_counts == [0, 4, 0]
 
 
+@pytest.mark.parametrize("early_stop", [False, True])
+def test_live_sampler_capture_preserves_rng_and_survives_reopening(tmp_path, early_stop):
+    class RollingPolicy(CumulativePolicy):
+        @staticmethod
+        def make_cache():
+            cache = RotatingKVCache(4)
+            cache.step = 4
+            return [CacheList(cache, ArraysCache(1))]
+
+        def __call__(self, ids, cache):
+            signal = ids * self.weight
+            values = mx.stack((signal, -signal / 2), axis=-1)[..., None]
+            values = values.astype(mx.bfloat16).transpose(0, 2, 1, 3)
+            kv, conv = cache[0].caches
+            if conv[0] is not None:
+                signal = signal + conv[0].sum()
+            keys, _ = kv.update_and_fetch(values, values)
+            signal = signal + keys.sum()
+            conv[0] = values[:, :, -1:, :]
+            return mx.stack((signal, -signal), axis=-1)
+
+    device = mx.default_device()
+    mx.set_default_device(mx.cpu)
+    try:
+        policy = InklingPiPolicy.__new__(InklingPiPolicy)
+        policy.model, policy.prefill_step_size = RollingPolicy(), 4
+        policy.is_stop_token = lambda _: early_stop
+        prompts = ([1, 2, 0, 1, 2, 1, 0, 3, 1], [1, 2, 0, 1, 2, 1, 0, 3, 2])
+        policy.sampling_key = mx.random.key(42)
+        with policy.reuse_prompt_prefill():
+            expected = [policy.sample(prompt, 37, 1.0) for prompt in prompts]
+        expected_key = policy.sampling_key
+        policy.sampling_key = mx.random.key(42)
+        directory = tmp_path / "capture"
+        with policy.decode_capture(directory), policy.reuse_prompt_prefill():
+            captured = [policy.sample(prompt, 37, 1.0) for prompt in prompts]
+        assert captured == expected
+        assert mx.array_equal(policy.sampling_key, expected_key).item()
+        assert all(len(row.completion_token_ids) == (1 if early_stop else 37) for row in captured)
+
+        with policy.decode_capture(directory) as capture, policy.scoring():
+            capture.checkpoints.for_span = lambda *_: nullcontext()
+            for turn in captured:
+                loss, drift, gradient = JournaledTurn(policy, turn).loss_and_grad(0.7, 0.0)
+                observed_loss, observed_drift, observed, _, _ = policy.cached_gradient(
+                    turn, 0.7, 1, 0.0
+                )
+                assert (observed_loss, observed_drift) == (loss, drift)
+                assert mx.array_equal(
+                    gradient["weight"].view(mx.uint32), observed["weight"].view(mx.uint32)
+                ).item()
+            assert capture.metrics()["decode_capture_turns"] == 2
+    finally:
+        mx.set_default_device(device)
+
+
 @pytest.mark.parametrize("cache_dtype", [mx.float32, mx.bfloat16])
 def test_cache_journal_reconstructs_growing_and_wrapped_cache(cache_dtype):
     class CachePolicy(nn.Module):
@@ -181,12 +209,10 @@ def test_cache_journal_reconstructs_growing_and_wrapped_cache(cache_dtype):
     placeholder = Turn(prompt, completion, (-1.0,) * len(completion), 0.8)
     scores = CachedTurn(policy, placeholder, 1).logprobs()
     turn = Turn(prompt, completion, tuple(scores.tolist()), 0.8)
-    expected = policy.cached_gradient(turn, 0.7, 1, 0.001)
-    with policy.journal_scoring():
-        result = policy.cached_gradient(turn, 0.7, 1, 0.001)
+    expected = CachedTurn(policy, turn, 1).loss_and_grad(0.7, 0.0)
+    result = JournaledTurn(policy, turn).loss_and_grad(0.7, 0.0)
     assert result[:2] == expected[:2]
-    assert result[3:] == (1, 0.0)
-    assert result[2]["weight"].item() == pytest.approx(expected[2]["weight"].item(), rel=1e-6)
+    assert mx.array_equal(result[2]["weight"], expected[2]["weight"]).item()
 
 
 def test_journal_prefill_reuses_only_matching_chunks_and_preserves_their_gradients(monkeypatch):
@@ -219,60 +245,22 @@ def test_journal_prefill_reuses_only_matching_chunks_and_preserves_their_gradien
         assert (prefill_calls.count(0), prefill_calls.count(2)) == expected_prefill_calls
 
 
-@pytest.mark.parametrize("interrupt_after", [2, 4])
-def test_shared_prompt_gradients_close_branches_and_apply_turn_weights(
-    tmp_path, monkeypatch, interrupt_after
-):
-    policy = SimpleNamespace(model=CumulativePolicy(), prefill_step_size=2)
-    configs = (
-        ((1, 2, 3, 4, 5, 6), (0, 1, 0, 1), 0.7, 0.1),
-        ((1, 2, 3, 4, 6, 5, 4), (1, 1, 0, 1), -0.2, 0.3),
-        ((1, 2, 9, 4, 6), (1, 0, 0), 0.7, 0.2),
-        ((9, 2, 3, 4, 5), (0, 1), -0.2, 0.1),
-    )
-    entries = []
-    expected = 0.0
-    for prompt, completion, advantage, weight in configs:
-        draft = Turn(prompt, completion, (-1.0,) * len(completion), 0.8)
-        scores = CachedTurn(policy, draft, 1).logprobs()
-        turn = Turn(prompt, completion, tuple(scores.tolist()), 0.8)
-        scorer = JournaledTurn(policy, turn)
-        _, _, gradient = scorer.loss_and_grad(advantage, 0.001)
-        expected += weight * gradient["weight"].item()
-        entries.append((scorer, advantage, weight))
-
-    initial = _CacheState.capture(policy.model.make_cache())
-    (combined,), drift, reused = shared_prompt_gradients(entries, initial, 2, 0.001)
-    assert combined.item() == pytest.approx(expected, rel=1e-6)
-    assert drift == 0
-    assert reused == 3
-
-    (tmp_path / COLLECTION_FILE).write_text("{}")
-    checkpoint = ScoringCheckpoint(tmp_path)
-
-    def interrupt(*args, **kwargs):
-        raise KeyboardInterrupt
-
-    with monkeypatch.context() as patch:
-        if interrupt_after == 2:
-            patch.setattr(entries[2][0], "_pullback", interrupt)
-        else:
-            scorer = entries[-1][0]
-            vjp = scorer._vjp
-
-            def interrupt_prefill(before, after, span, *args, **kwargs):
-                if span[2] is None:
-                    raise KeyboardInterrupt
-                return vjp(before, after, span, *args, **kwargs)
-
-            patch.setattr(scorer, "_vjp", interrupt_prefill)
-        with pytest.raises(KeyboardInterrupt):
-            shared_prompt_gradients(entries, initial, 2, 0.001, checkpoint=checkpoint)
-
-    resumed_checkpoint = ScoringCheckpoint(tmp_path)
-    (restored,), restored_drift, restored_reuse = shared_prompt_gradients(
-        entries, initial, 2, 0.001, checkpoint=resumed_checkpoint
-    )
-    assert resumed_checkpoint.resumed_turns == interrupt_after
-    assert mx.array_equal(combined, restored).item()
-    assert (restored_drift, restored_reuse) == (drift, reused)
+def test_long_prompt_exact_score_and_gradient_after_six_reused_chunks(tmp_path):
+    # Exercise authentic prefill lengths with a scalar recurrent model. The real
+    # reduced Inkling decoder and its checkpoint outputs are tested separately.
+    policy = InklingPiPolicy.__new__(InklingPiPolicy)
+    policy.model = CumulativePolicy()
+    policy.model.weight = mx.array(0.00001)
+    policy.sampling_key = mx.random.key(123)
+    policy.is_stop_token = lambda _: False
+    prompt = [1, 2, 0] * 5032
+    with policy.decode_capture(tmp_path) as capture, policy.scoring():
+        capture.checkpoints.for_span = lambda *_: nullcontext()
+        for length in (14235, 15094):
+            turn = policy.sample(prompt[:length], 8, 1.0)
+            assert CachedTurn(policy, turn, 1).logprobs().tolist() == list(turn.old_logprobs)
+            expected = JournaledTurn(policy, turn).loss_and_grad(0.7, 0.0)
+            result = policy.cached_gradient(turn, 0.7, 1, 0.0)
+            assert result[:2] == expected[:2]
+            assert mx.array_equal(result[2]["weight"], expected[2]["weight"]).item()
+    assert capture.scored_tokens == 16

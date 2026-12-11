@@ -6,6 +6,7 @@ import json
 import os
 import re
 import select
+import shlex
 import signal
 import subprocess
 import sys
@@ -16,13 +17,19 @@ from pathlib import Path
 from time import monotonic, time
 from urllib.request import urlopen
 
+from apple_harness_adapter.backends.inkling_runtime import (
+    MODEL,
+    REVISION,
+    validate_checkpoint_config,
+    verify_commit,
+)
+
 
 GIB = 2**30
+MEASURED_PEAK_GIB = 57.94
 MAX_SESSION_SECONDS = 8 * 60 * 60
 MAX_SESSIONS = 10
 REPOSITORY = Path(__file__).resolve().parents[2]
-BASE_MODEL = "mlx-community/Inkling-2-Mini-4bit"
-BASE_REVISION = "9c0e2960609ba7cb40daf92c6f7bf8ed56e1dd62"
 
 
 def shell(*args):
@@ -57,7 +64,7 @@ def memory_status(peak_gib, omlx_health):
         f"{pid} {name}"
         for pid, name, invocation in processes
         if ("python" in name.lower() or name.endswith("apple-harness"))
-        and any(marker in invocation for marker in markers)
+        and (any(marker in invocation for marker in markers) or name.endswith("apple-harness"))
     ]
     serving = {"loaded_count": 0, "current_model_memory": 0}
     if any(
@@ -65,7 +72,20 @@ def memory_status(peak_gib, omlx_health):
     ):
         with urlopen(omlx_health, timeout=5) as response:
             serving = json.load(response)["engine_pool"]
+    llama_models = {}
+    for _, _, invocation in processes:
+        if "llama-server" not in invocation:
+            continue
+        args = shlex.split(invocation)
+        if Path(args[0]).name != "llama-server" or "--models-preset" not in args:
+            continue
+        port = int(args[args.index("--port") + 1]) if "--port" in args else 8080
+        with urlopen(f"http://127.0.0.1:{port}/models", timeout=5) as response:
+            llama_models.update(
+                {row["id"]: row["status"]["value"] for row in json.load(response)["data"]}
+            )
     status = {
+        "llama_models": llama_models,
         "free_percent": free_percent,
         "pressure_level": level,
         "worker_processes": workers,
@@ -74,8 +94,11 @@ def memory_status(peak_gib, omlx_health):
     }
     if workers:
         raise RuntimeError("An MLX model workload is already active\n" + "\n".join(workers))
+    if any(value not in ("unloaded", "sleeping") for value in llama_models.values()):
+        raise RuntimeError(f"Local llama.cpp model is active: {llama_models}")
     available = capacity * free_percent / 100 / GIB
     # Leave space in the pressure reading for macOS and the Harbor containers.
+    peak_gib = max(MEASURED_PEAK_GIB, peak_gib)
     if level != 1 or available < peak_gib + 16:
         raise RuntimeError(
             f"{available:.1f} GiB available against a {peak_gib:.1f} GiB measured peak"
@@ -84,6 +107,10 @@ def memory_status(peak_gib, omlx_health):
 
 
 def inspect_groups(output):
+    path = output / "config.json"
+    config = json.loads(path.read_text()) if path.exists() else None
+    if config is not None:
+        validate_checkpoint_config(config)
     committed, pending = 0, False
     for index, group in enumerate(sorted(output.glob("group-[0-9]*")), 1):
         if group.name != f"group-{index:04d}" or not group.is_dir() or pending:
@@ -95,6 +122,9 @@ def inspect_groups(output):
         result = json.loads(receipt.read_text())
         if len(result["effective_rewards"]) != 2 or not (group / "training.safetensors").is_file():
             raise ValueError(f"Missing two-rollout training checkpoint at {group}")
+        if config is None:
+            raise ValueError(f"Missing committed Inkling configuration at {output}")
+        verify_commit(config, group, result)
         committed += 1
     return committed, pending
 
@@ -175,9 +205,9 @@ def command_for(args, resume):
         "--backend",
         "inkling-pi",
         "--model",
-        BASE_MODEL,
+        MODEL,
         "--revision",
-        BASE_REVISION,
+        REVISION,
         "harbor",
         "--attempts",
         "2",
@@ -187,8 +217,6 @@ def command_for(args, resume):
         str(args.output),
         "--max-context",
         "16384",
-        "--inkling-shared-prompt-backward",
-        "--reuse-inkling-prefill",
     ]
     for task in args.task:
         command.extend(("--task", str(task)))
@@ -209,9 +237,13 @@ def main():
     parser.add_argument("--task", type=lambda p: Path(p).resolve(), action="append", required=True)
     parser.add_argument("--groups", type=int, default=100)
     parser.add_argument("--seconds", type=int, default=MAX_SESSION_SECONDS)
-    parser.add_argument("--night-start-hour", type=int, choices=range(24),
-                        help="run within an eight-hour window starting at this local hour")
-    parser.add_argument("--measured-peak-gib", type=float, required=True)
+    parser.add_argument(
+        "--night-start-hour",
+        type=int,
+        choices=range(24),
+        help="run within an eight-hour window starting at this local hour",
+    )
+    parser.add_argument("--measured-peak-gib", type=float, default=MEASURED_PEAK_GIB)
     parser.add_argument("--omlx-health", default="http://127.0.0.1:8767/health")
     args = parser.parse_args()
     if not 1 <= args.groups <= 100 or not 1 <= args.seconds <= MAX_SESSION_SECONDS:
@@ -222,6 +254,7 @@ def main():
     sessions.mkdir(parents=True, exist_ok=True)
     with (sessions / ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        resume = (args.output / "config.json").is_file()
         before, pending = inspect_groups(args.output)
         if before == args.groups:
             print(json.dumps({"committed_groups": before, "status": "complete"}))
@@ -246,7 +279,6 @@ def main():
             ):
                 print(json.dumps({"status": "session_already_recorded_for_this_night"}))
                 return
-        resume = (args.output / "config.json").is_file()
         if args.output.exists() and not resume:
             raise ValueError(f"No committed training configuration in {args.output}")
         preflight = memory_status(args.measured_peak_gib, args.omlx_health)
@@ -263,17 +295,20 @@ def main():
             "groups_before": before,
             "resumed_partial_group": pending,
             "preflight": preflight,
+            "command": command_for(args, resume),
         }
         if args.night_start_hour is not None:
             report["overnight_window_started_at"] = datetime.fromtimestamp(
                 begins, timezone.utc
             ).isoformat()
-            report["overnight_window_ends_at"] = datetime.fromtimestamp(ends, timezone.utc).isoformat()
+            report["overnight_window_ends_at"] = datetime.fromtimestamp(
+                ends, timezone.utc
+            ).isoformat()
         write_json(path, report)
         start = monotonic()
         try:
             with path.with_suffix(".log").open("wb") as log:
-                code, reason, elapsed = run_window(command_for(args, resume), log, seconds)
+                code, reason, elapsed = run_window(report["command"], log, seconds)
         except OSError as error:
             report |= {
                 "elapsed_seconds": monotonic() - start,
@@ -301,8 +336,13 @@ def main():
         }
         write_json(path, report)
         print(json.dumps(report, indent=2))
-        if reason == "exited" and code:
-            raise SystemExit(code)
+        if reason == "exited":
+            if code:
+                raise SystemExit(code)
+            if after != args.groups:
+                raise RuntimeError(
+                    f"Trainer exited before the requested {args.groups} groups committed"
+                )
 
 
 if __name__ == "__main__":

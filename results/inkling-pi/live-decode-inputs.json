@@ -1,0 +1,41 @@
+{
+  "lab_commit": "6f03b1f40b91bff693d44f1a3bc1900ee7838a09",
+  "live_source": "December 4 working tree, identified by file digest in the pilot input manifest",
+  "source_sha256": {
+    "src/apple_harness_adapter/__init__.py": "8ff313f00484cc2618f03eb020c496d76d35fee1bc0e5f30924ea9660881a2cc",
+    "src/apple_harness_adapter/backends/__init__.py": "b3e143e87c1f0faed3d58eb449344976d05170610c4d678a166ff55674ab1809",
+    "src/apple_harness_adapter/backends/base.py": "ce2471f12ce0c8f94b15d4a594a285c6001ad45eb834f9a87e064b0f4d222b37",
+    "src/apple_harness_adapter/backends/inkling.py": "db28955ef120272bd8a5ffb36c7b861489e94d34770012003aa4b7ae3bde9697",
+    "src/apple_harness_adapter/backends/inkling_capture.py": "423468eeb8b2343f1dade35a07a95ec67dfd823ed22ce2f208c6661e3a8eb484",
+    "src/apple_harness_adapter/backends/inkling_chat.py": "95cdcbd9970390634cda07bf213e701119aa41b9bc0cc4073bf52caa777514b7",
+    "src/apple_harness_adapter/backends/inkling_checkpoint_outputs.py": "a93a52291537579c3b6494bc6ba4301cd00506adeda5e2b8b61e0a6d9e049a2b",
+    "src/apple_harness_adapter/backends/inkling_experts.py": "9e6ba38f80fbc771e545672a2dd339d99f5221a4cf0443ab07e58f891e3582f7",
+    "src/apple_harness_adapter/backends/inkling_journal.py": "d53e161864f4f8ca51aaa87c9190bad162c0168ed6a032dd0503e0bf372ccb60",
+    "src/apple_harness_adapter/backends/inkling_score.py": "587e89f3bfb211c8463d2af2b5396a6fecb0781c7ed878cdcc9f4e518a8df2ac",
+    "src/apple_harness_adapter/backends/inkling_shared_prompt.py": "668853079c027bf028b134aa53b2bd1304ed5ff13634cb712d5e2702bb91765f",
+    "src/apple_harness_adapter/backends/lfm3.py": "0b306351ce71435e25fddea92a577f29b2f4dfb470f4c1980a40073ba3631f47",
+    "src/apple_harness_adapter/backends/lfm3_model.py": "abef0aa68a1dff52c5745c6b5f51eef21de5774c952796121efd1dda3ca595ae",
+    "src/apple_harness_adapter/backends/qwen3.py": "d83e35a28c2a2a0e1f3537ff140969c7c040632b43245efe060c18dff453fbad",
+    "src/apple_harness_adapter/checkpoint.py": "a5ebf2102a6732778ea115762fa8956834909f12bf8c0b792e870261cd509dc1",
+    "src/apple_harness_adapter/cli.py": "5bb9cc4fe3b1233cb5de3e2d78f171b64c90540de7d55743120dc12a351b8440",
+    "src/apple_harness_adapter/endpoint.py": "e777405c7dc1211d8db5101cac614c237a98d5734a755a2a2c712ea6dd1cc756",
+    "src/apple_harness_adapter/grpo.py": "82080ba80ac7711dab00799113c44f6683eee93f32540a1c664742381e2bd305",
+    "src/apple_harness_adapter/harbor.py": "1664bdabc491f10e38c449e1ef82bbdaab3d3147fb75db642f595ef876dadb2b",
+    "src/apple_harness_adapter/policy.py": "0e35de5027b7e7fb730f2c1e439ba58b0dada26af91c28edf16a217b4950ab7d",
+    "src/apple_harness_adapter/safe_agents.py": "72b2f0687633443793040e38fcf0a74201df612d88d3165cbc8e2956c455b458",
+    "src/apple_harness_adapter/telemetry.py": "6aed637006997464b46efa7bf03f5e74158ff4daa9ab13f7a88a676343c7a6b5",
+    "src/apple_harness_adapter/trace.py": "e2b463f620bf1e185e1d8e12c59ee94f4d8704c557644ed8e7cb8d8ff991c82f",
+    "examples/inkling-pi/live_pilot.py": "c03b68c0e53239ba9e60d52e1f2f5b21ad24ec185e0aadc8093d6d8ec3a4e482",
+    "examples/inkling-pi/night.py": "0d236731c791031b9facbf7e9658c77edc0eef4ea48179d3ee8f12484a239789"
+  },
+  "saved_inputs": {
+    "config.json": "da81f0245dc6771c6b0285e751444de97494c07171697e825e9a52bac4359247",
+    "group-0002/attempt-01.json": "84972dc0b5abf009547b3486ad6a0063a2e2fb55e0cac1663f750d116b5da194",
+    "group-0002/attempt-02.json": "bb6444b23cb92fb7579b14fdc840771b778d9b827ac09fabded9919a6f96bf3e",
+    "group-0002/metrics.json": "e81219712a8dad2c233abc43110e62b9b779df6aded70125359e3b394024124e"
+  },
+  "starting_checkpoint": {
+    "training.safetensors": "e394a410a8737ad76630c4c6e9a78d18a7641f60d84338c429e9b68c125db21a",
+    "adapter/adapters.safetensors": "18bc610a6d4109148e1cbf6b16c758929880ee9dc59b88a099f7c90bf78b86d8"
+  }
+}

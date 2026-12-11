@@ -4,15 +4,23 @@ import fcntl
 import hashlib
 import json
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from math import isfinite
 from pathlib import Path
 from time import monotonic
 from uuid import uuid4
 
 import mlx.core as mx
+import numpy as np
 from mlx.utils import tree_flatten, tree_unflatten
 
+from .backends.inkling_runtime import (
+    SCORER,
+    checkpoint_files,
+    group_identity,
+    validate_checkpoint_config,
+    verify_commit,
+)
 from .trace import InklingPiRollout, Turn
 
 CHECKPOINT_VERSION = 1
@@ -20,7 +28,6 @@ STATE_FILE = "training.safetensors"
 SAMPLING_FILE = "sampling.safetensors"
 COLLECTION_FILE = "collected.json"
 SCORING_FILE = "scoring.safetensors"
-SHARED_SCORING_FILE = "shared-scoring.safetensors"
 
 
 def _write_committed_json(path: Path, document: dict) -> None:
@@ -48,11 +55,15 @@ def lock_run(output: Path, resume: bool):
 
 
 def prepare_run(output: Path, config: dict, resume: bool, policy, optimizer) -> list[dict]:
+    if config.get("backend") == "inkling-pi" and not config.get("collect_only"):
+        validate_checkpoint_config(config)
     if not resume:
         _write_committed_json(output / "config.json", config)
         return []
 
     previous = read_config(output)
+    if config.get("scorer") is not None or previous.get("inkling_shared_prompt_backward"):
+        validate_checkpoint_config(previous)
     if previous.get("checkpoint_version") != CHECKPOINT_VERSION:
         raise ValueError("This run predates resumable checkpoints")
     if "harness" in config:
@@ -89,6 +100,8 @@ def prepare_run(output: Path, config: dict, resume: bool, policy, optimizer) -> 
         if not state_file.is_file():
             raise ValueError(f"Missing checkpoint state for completed group at {group}")
         result = json.loads(result_file.read_text(encoding="utf-8"))
+        if config.get("scorer") is not None:
+            verify_commit(config, group, result)
         metrics.append(result)
         latest_state = state_file
         if result["updated"]:
@@ -98,6 +111,18 @@ def prepare_run(output: Path, config: dict, resume: bool, policy, optimizer) -> 
 
     if len(metrics) > config["steps"]:
         raise ValueError("Target steps is less than the number of completed groups")
+    restart_group = unfinished is not None and len(metrics) < config["steps"]
+    if restart_group and config.get("scorer") and (unfinished / COLLECTION_FILE).is_file():
+        from .backends.inkling_capture import IncompleteCapture
+
+        try:
+            load_scoring_collection(
+                unfinished, policy, group_identity(config, unfinished), verify_capture=True
+            )
+        except IncompleteCapture:
+            pass  # Preserve the interrupted group and recollect from the committed RNG.
+        else:
+            restart_group = False
     if latest_state is not None:
         if collect_only:
             _restore_sampling_state(latest_state, policy)
@@ -105,31 +130,37 @@ def prepare_run(output: Path, config: dict, resume: bool, policy, optimizer) -> 
             _restore_state(latest_state, policy, optimizer, sum(row["updated"] for row in metrics))
     if latest_adapter is not None:
         policy.load_adapter(latest_adapter)
-    if unfinished is not None and len(metrics) < config["steps"]:
-        has_scoring_checkpoint = (unfinished / COLLECTION_FILE).is_file()
-        if config.get("inkling_cache_journal") and not collect_only and has_scoring_checkpoint:
-            adapter = unfinished / "adapter"
-            if adapter.exists():
-                adapter.rename(unfinished / f".uncommitted-adapter-{uuid4().hex}")
-        else:
-            archive = output / "interrupted"
-            archive.mkdir(exist_ok=True)
-            unfinished.rename(archive / f"{unfinished.name}-{uuid4().hex}")
+    if restart_group:
+        archive = output / "interrupted"
+        archive.mkdir(exist_ok=True)
+        unfinished.rename(archive / f"{unfinished.name}-{uuid4().hex}")
     return metrics
 
 
 def commit_group(
     group: Path, result: dict, policy, optimizer, *, group_started: float | None = None
 ) -> None:
+    if (group / "metrics.json").exists():
+        raise ValueError(f"Refusing to replace a committed checkpoint at {group}")
     checkpoint_started = monotonic()
     if result["updated"]:
-        policy.save(group / "adapter")
+        pending = group / f".adapter-{uuid4().hex}"
+        policy.save(pending)
+        adapter = group / "adapter"
+        if adapter.exists():
+            adapter.rename(group / f".uncommitted-adapter-{uuid4().hex}")
+        pending.rename(adapter)
     state = {"sampling_key": policy.sampling_key}
     if optimizer is None:
-        mx.save_safetensors(str(group / SAMPLING_FILE), state)
+        destination = group / SAMPLING_FILE
     else:
         state.update(tree_flatten(optimizer.state))
-        mx.save_safetensors(str(group / STATE_FILE), state)
+        destination = group / STATE_FILE
+    pending = destination.with_suffix(".pending.safetensors")
+    mx.save_safetensors(str(pending), state)
+    pending.replace(destination)
+    if "group_identity" in result:
+        result["checkpoint_sha256"] = checkpoint_files(group, result["updated"])
     state_written = monotonic()
     result["checkpoint_seconds"] = round(state_written - checkpoint_started, 2)
     if group_started is not None:
@@ -138,19 +169,32 @@ def commit_group(
     _write_committed_json(group / "metrics.json", result)
 
 
-def save_scoring_collection(group, policy, rollouts, collection_metrics):
+def collection_digest(document):
+    return hashlib.sha256(
+        json.dumps(document, sort_keys=True, allow_nan=False).encode()
+    ).hexdigest()
+
+
+def save_scoring_collection(group, policy, rollouts, collection_metrics, identity, manifests):
+    document = {
+        "group_identity": identity,
+        "capture_manifests": manifests,
+        "rollouts": [asdict(rollout) for rollout in rollouts],
+        "sampling_key": policy.sampling_key.tolist(),
+        "metrics": collection_metrics,
+    }
     _write_committed_json(
-        group / COLLECTION_FILE,
-        {
-            "rollouts": [asdict(rollout) for rollout in rollouts],
-            "sampling_key": policy.sampling_key.tolist(),
-            "metrics": collection_metrics,
-        },
+        group / COLLECTION_FILE, document | {"sha256": collection_digest(document)}
     )
 
 
-def load_scoring_collection(group, policy):
+def load_scoring_collection(group, policy, identity, *, verify_capture=False):
     data = json.loads((group / COLLECTION_FILE).read_text(encoding="utf-8"))
+    checksum = data.pop("sha256", None)
+    if data.get("group_identity") != identity or collection_digest(data) != checksum:
+        raise ValueError(f"Incompatible collected group at {group}")
+    if not all(type(word) is int and 0 <= word < 2**32 for word in data["sampling_key"]):
+        raise ValueError(f"Invalid collected sampling key at {group}")
     key = mx.array(data["sampling_key"], dtype=policy.sampling_key.dtype)
     if key.shape != policy.sampling_key.shape:
         raise ValueError(f"Invalid collected sampling key at {group}")
@@ -158,48 +202,63 @@ def load_scoring_collection(group, policy):
     for item in data["rollouts"]:
         turns = tuple(
             Turn(
-                tuple(turn["prompt_token_ids"]), tuple(turn["completion_token_ids"]),
-                tuple(turn["old_logprobs"]), turn["temperature"],
+                tuple(turn["prompt_token_ids"]),
+                tuple(turn["completion_token_ids"]),
+                tuple(turn["old_logprobs"]),
+                turn["temperature"],
             )
             for turn in item["turns"]
         )
         rollouts.append(InklingPiRollout(**(item | {"turns": turns})))
-    policy.sampling_key = key
-    return rollouts, data["metrics"]
+    if verify_capture:
+        from .backends.inkling_capture import CaptureDirectory, IncompleteCapture
 
-
-@dataclass(frozen=True, slots=True)
-class SharedPromptProgress:
-    turns: int
-    gradients: dict
-    cotangents: tuple
-    max_drift: float
-    reused_chunks: int
+        observed = CaptureDirectory.manifest_hashes(
+            group / "decode-capture", rollouts, verify_files=True
+        )
+        if observed != data["capture_manifests"]:
+            raise IncompleteCapture("Capture manifests differ from the completed collection")
+    return rollouts, data["metrics"], key
 
 
 class ScoringCheckpoint:
     """Keep the exact weighted gradient and cursor together in one atomic snapshot."""
 
-    def __init__(self, group: Path):
+    def __init__(self, group: Path, capture):
+        self.capture = capture
         self.path = group / SCORING_FILE
-        self.shared_path = group / SHARED_SCORING_FILE
         self.collection_hash = hashlib.sha256((group / COLLECTION_FILE).read_bytes()).hexdigest()
         self.started = monotonic()
         self.previous_seconds = 0.0
         self.previous_peak = 0.0
         self.resumed_turns = 0
 
+    @staticmethod
+    def _digest(arrays, metadata):
+        digest = hashlib.sha256(json.dumps(metadata, sort_keys=True, allow_nan=False).encode())
+        for name in sorted(arrays):
+            digest.update(name.encode())
+            digest.update(np.asarray(arrays[name], order="C"))
+        return digest.hexdigest()
+
     def _read(self, path, turn_count):
         arrays = mx.load(str(path))
         metadata = json.loads(bytes(arrays.pop("metadata").tolist()))
+        checksum = metadata.pop("sha256", None)
+        if checksum != self._digest(arrays, metadata):
+            raise ValueError(f"Damaged scoring checkpoint at {path}")
         cursor = metadata["turns"]
         seconds = metadata["scoring_seconds"]
         peak = metadata["peak_mlx_gib"]
         if (
-            metadata["collection_hash"] != self.collection_hash
-            or type(cursor) is not int or not 0 < cursor <= turn_count
-            or not isfinite(seconds) or seconds < 0
-            or not isfinite(peak) or peak < 0
+            metadata.get("scorer") != SCORER
+            or metadata["collection_hash"] != self.collection_hash
+            or type(cursor) is not int
+            or not 0 < cursor <= turn_count
+            or not isfinite(seconds)
+            or seconds < 0
+            or not isfinite(peak)
+            or peak < 0
         ):
             raise ValueError(f"Invalid scoring checkpoint at {path}")
         self.previous_seconds = seconds
@@ -223,43 +282,22 @@ class ScoringCheckpoint:
         if not self.path.is_file():
             return None
         arrays, metadata = self._read(self.path, turn_count)
-        self._check_gradient(self.path, arrays, dict(tree_flatten(model.trainable_parameters())))
-        return tree_unflatten(list(arrays.items())), metadata
-
-    def load_shared(self, parameters, turn_count, tolerance) -> SharedPromptProgress | None:
-        if not self.shared_path.is_file():
-            return None
-        arrays, metadata = self._read(self.shared_path, turn_count)
-        sizes, drift, reused = metadata["prefix_sizes"], metadata["max_drift"], metadata["reused"]
-        if (not 0 <= drift <= tolerance or type(reused) is not int or reused < 0
-                or any(size is not None and (type(size) is not int or size < 0) for size in sizes)):
-            raise ValueError(f"Invalid shared prompt checkpoint at {self.shared_path}")
-        gradients = {}
-        cotangents = [None if size is None else {} for size in sizes]
-        for key, value in arrays.items():
-            kind, _, name = key.partition(".")
-            if kind == "gradient":
-                gradients[name] = value
-            else:
-                depth, _, cache_key = name.partition(".")
-                if (kind != "prefix" or not depth.isdecimal() or int(depth) >= len(sizes)
-                        or cotangents[int(depth)] is None or value.dtype != mx.float32):
-                    raise ValueError(f"Invalid shared prompt tensor at {self.shared_path}")
-                cotangents[int(depth)][cache_key] = value
-        self._check_gradient(self.shared_path, gradients, parameters)
-        if any(size is not None and size != len(row) for size, row in zip(sizes, cotangents)):
-            raise ValueError(f"Missing shared prompt tensors at {self.shared_path}")
-        return SharedPromptProgress(metadata["turns"], gradients, tuple(cotangents), drift, reused)
+        expected = dict(tree_flatten(model.trainable_parameters()))
+        self._check_gradient(self.path, arrays, expected)
+        self.capture.restore_metrics(metadata["capture"], metadata["turns"])
+        # The order also determines the FP32 reduction order in gradient_norm.
+        return tree_unflatten([(name, arrays[name]) for name in expected]), metadata
 
     def _save(self, path, values, metadata):
-        payload = json.dumps(
-            metadata | {
-                "collection_hash": self.collection_hash,
-                "scoring_seconds": self.previous_seconds + monotonic() - self.started,
-                "peak_mlx_gib": max(self.previous_peak, mx.get_peak_memory() / 2**30),
-            },
-            allow_nan=False,
-        ).encode()
+        metadata = metadata | {
+            "collection_hash": self.collection_hash,
+            "scorer": SCORER,
+            "capture": self.capture.metrics(),
+            "scoring_seconds": self.previous_seconds + monotonic() - self.started,
+            "peak_mlx_gib": max(self.previous_peak, mx.get_peak_memory() / 2**30),
+        }
+        metadata["sha256"] = self._digest(values, metadata)
+        payload = json.dumps(metadata, allow_nan=False).encode()
         values["metadata"] = mx.array(list(payload), dtype=mx.uint8)
         pending = path.with_name(f".{path.stem}-pending.safetensors")
         mx.save_safetensors(str(pending), values)
@@ -267,18 +305,6 @@ class ScoringCheckpoint:
 
     def save(self, gradients, metadata):
         self._save(self.path, dict(tree_flatten(gradients)), metadata)
-
-    def save_shared(self, progress: SharedPromptProgress):
-        values = {f"gradient.{name}": value for name, value in progress.gradients.items()}
-        for depth, cotangent in enumerate(progress.cotangents):
-            if cotangent is not None:
-                values.update({f"prefix.{depth}.{name}": value for name, value in cotangent.items()})
-        self._save(self.shared_path, values, {
-            "turns": progress.turns,
-            "max_drift": progress.max_drift,
-            "reused": progress.reused_chunks,
-            "prefix_sizes": [None if row is None else len(row) for row in progress.cotangents],
-        })
 
 
 def _load_sampling_key(path: Path, policy, state: dict) -> mx.array:
@@ -317,5 +343,6 @@ def _restore_state(path: Path, policy, optimizer, updates: int) -> None:
         or not all(mx.all(mx.isfinite(value)).item() for value in state.values())
     ):
         raise ValueError(f"Invalid checkpoint state at {path}")
-    optimizer.state = tree_unflatten(list(state.items()))
+    order = expected if policy.backend == "inkling-pi" else state
+    optimizer.state = tree_unflatten([(name, state[name]) for name in order])
     policy.sampling_key = key

@@ -1,0 +1,292 @@
+"""Run one fresh optimized Inkling group and promote it after a matched replay."""
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import re
+import subprocess
+from dataclasses import asdict
+from pathlib import Path
+from shutil import copy2, copytree
+from time import monotonic
+from types import SimpleNamespace
+from urllib.error import URLError
+from urllib.request import urlopen
+
+from night import DECODE_CAPTURE_PILOT, REPOSITORY, memory_status, trainer_command, write_json
+
+
+PEAK_HEADROOM_GIB = 80
+CHECKPOINT_FILES = ("training.safetensors", "adapter/adapters.safetensors")
+
+
+def read(path):
+    return json.loads(path.read_text())
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def preflight():
+    report = memory_status(PEAK_HEADROOM_GIB, "http://127.0.0.1:8767/health")
+    try:
+        with urlopen("http://127.0.0.1:8000/models", timeout=4) as response:
+            models = {row["id"]: row["status"]["value"] for row in json.load(response)["data"]}
+    except URLError as error:
+        if not isinstance(error.reason, ConnectionRefusedError):
+            raise
+        models = {}
+    if any(state not in ("unloaded", "sleeping") for state in models.values()):
+        raise RuntimeError(f"An unrelated llama.cpp model is active: {models}")
+    for port in (8000, 8767):
+        sockets = subprocess.run(
+            ["lsof", "-nP", "-a", f"-iTCP:{port}", "-sTCP:ESTABLISHED"],
+            capture_output=True,
+            text=True,
+        )
+        if sockets.stdout.strip() or sockets.returncode not in (0, 1):
+            raise RuntimeError(f"The local inference server on port {port} has active connections")
+    return report | {"llama_models": models}
+
+
+def seed(source, destination, *, capture):
+    destination.mkdir()
+    initial = destination / "group-0001"
+    initial.mkdir()
+    for name in ("metrics.json", "training.safetensors"):
+        copy2(source / "group-0001" / name, initial / name)
+    copytree(source / "group-0001/adapter", initial / "adapter")
+    config = read(source / "config.json") | {"steps": 2, "output": str(destination)}
+    if capture:
+        config["inkling_decode_capture"] = True
+    else:
+        config.pop("reuse_inkling_prefill", None)
+    write_json(destination / "config.json", config)
+    return config
+
+
+def command(config):
+    args = trainer_command(deterministic_experts=True)
+    for key in ("backend", "model", "revision", "rank", "seed", "temperature"):
+        args.extend(("--" + key, str(config[key])))
+    args.extend(("harbor", "--resume", "--inkling-deterministic-experts"))
+    for key in (
+        "output",
+        "steps",
+        "attempts",
+        "learning_rate",
+        "max_logprob_drift",
+        "harness",
+        "score_block_size",
+        "reward_key",
+        "safe_agents",
+        "max_turns",
+        "max_output",
+        "max_context",
+        "effort",
+    ):
+        args.extend(("--" + key.replace("_", "-"), str(config[key])))
+    args.append(
+        "--gradient-checkpointing"
+        if config["gradient_checkpointing"]
+        else "--no-gradient-checkpointing"
+    )
+    for key in ("reuse_inkling_prefill", "inkling_decode_capture"):
+        if config.get(key):
+            args.append("--" + key.replace("_", "-"))
+    for task in config["task"]:
+        args.extend(("--task", task))
+    return args
+
+
+def timed(root, label, config):
+    write_json(root / f"{label}-preflight.json", preflight())
+    log = root / f"{label}.log"
+    started = monotonic()
+    with log.open("xb") as stream:
+        args = ["/usr/bin/caffeinate", "-i", "/usr/bin/time", "-l", *command(config)]
+        with subprocess.Popen(
+            args,
+            cwd=REPOSITORY,
+            stdout=stream,
+            stderr=subprocess.STDOUT,
+            env=os.environ
+            | {
+                "PYTHONPATH": str(REPOSITORY / "src"),
+                "HF_HUB_OFFLINE": "1",
+                "OPENBLAS_NUM_THREADS": "1",
+                "VECLIB_MAXIMUM_THREADS": "1",
+            },
+        ) as process:
+            write_json(root / f"{label}-worker.json", {"pid": process.pid, "command": args})
+            code = process.wait()
+    elapsed = monotonic() - started
+    peaks = re.findall(r"^\s*(\d+)\s+peak memory footprint", log.read_text(), re.M)
+    receipt = {
+        "exit_code": code,
+        "elapsed_seconds": elapsed,
+        "peak_process_gib": int(peaks[-1]) / 2**30 if peaks else None,
+    }
+    try:
+        receipt["postflight"] = preflight()
+    finally:
+        write_json(root / f"{label}-exit.json", receipt)
+    if code or receipt["peak_process_gib"] is None:
+        raise RuntimeError(f"The {label} trainer exited with code {code}. See {log}")
+    return receipt
+
+
+def freeze(candidate, reference, metrics):
+    from safetensors import safe_open
+
+    # The verifier and reward calculation already ran in the live pilot. The
+    # reference uses its exact saved turn inputs and post-collection RNG key.
+    from apple_harness_adapter.harbor import training_rollout
+    from apple_harness_adapter.trace import InklingPiRollout
+
+    rollouts = []
+    attempts = sorted(candidate.glob("attempt-*.json"))
+    for path, blocked in zip(attempts, metrics["blocked_tool_calls"], strict=True):
+        raw = read(path)
+        raw["turns"] = [SimpleNamespace(**row) for row in raw["turns"]]
+        raw["trainable"] = True
+        rollouts.append(
+            training_rollout(SimpleNamespace(**raw), blocked, rollout_type=InklingPiRollout)
+        )
+    if [len(row.turns) for row in rollouts] != metrics["turns"]:
+        raise ValueError("Recorded pilot turns differ from the completed optimizer update")
+    with safe_open(candidate / "training.safetensors", framework="numpy") as checkpoint:
+        key = checkpoint.get_tensor("sampling_key").tolist()
+    reference.mkdir()
+    write_json(
+        reference / "collected.json",
+        {
+            "rollouts": [asdict(row) for row in rollouts],
+            "sampling_key": key,
+            "metrics": {
+                name: metrics[name] for name in ("collection_seconds", "collection_peak_mlx_gib")
+            },
+        },
+    )
+
+
+def verify(candidate, control, previous, live_group, independent_group):
+    checkpoint_match = {}
+    for name in CHECKPOINT_FILES:
+        checkpoint_match[name] = (
+            subprocess.run(["cmp", "-s", live_group / name, independent_group / name]).returncode
+            == 0
+        )
+    scores_match = candidate["max_logprob_drift"] == control["max_logprob_drift"] == 0
+    accounting = (
+        "turns",
+        "sampled_tokens",
+        "effective_rewards",
+        "advantages",
+        "cached_decode_blocks",
+        "loss",
+        "gradient_norm",
+    )
+    same_training = all(candidate[key] == control[key] for key in accounting)
+    capture_coverage = (
+        candidate["decode_capture_turns"] == sum(candidate["turns"])
+        and candidate["decode_capture_tokens"] == candidate["sampled_tokens"]
+        and candidate["prompt_checkpoint_hits"] > 0
+    )
+    faster = (
+        candidate["group_seconds"] < previous["group_seconds"]
+        and candidate["optimization_seconds"] < control["optimization_seconds"]
+    )
+    checks = {
+        "exact_token_scores": scores_match,
+        "matching_training_metrics": same_training,
+        "full_capture_coverage": capture_coverage,
+        "faster": faster,
+        "byte_identical_checkpoints": all(checkpoint_match.values()),
+    }
+    return {
+        "passed": all(checks.values()),
+        "checks": checks,
+        "checkpoint_matches": checkpoint_match,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    source, root = args.source.resolve(), args.output.resolve()
+    if root.is_relative_to(source) or DECODE_CAPTURE_PILOT.exists():
+        raise ValueError("Choose a new pilot directory with a separate promotion receipt")
+    root.mkdir(parents=True)
+    status = root / "status.json"
+    paths = sorted((REPOSITORY / "src/apple_harness_adapter").rglob("*.py"))
+    paths.extend((Path(__file__), REPOSITORY / "examples/inkling-pi/night.py"))
+    code = {str(path.relative_to(REPOSITORY)): digest(path) for path in paths}
+    protected = {name: digest(source / "group-0001" / name) for name in CHECKPOINT_FILES}
+    write_json(
+        root / "inputs.json",
+        {"source": str(source), "starting_checkpoint": protected, "code_sha256": code},
+    )
+    with (REPOSITORY / "runs/.inkling-deterministic-workload.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            live_root = root / "live"
+            config = seed(source, live_root, capture=True)
+            write_json(status, {"state": "running_live"})
+            live = timed(root, "live", config)
+            live_group = live_root / "group-0002"
+            metrics = read(live_group / "metrics.json")
+            if not metrics["updated"]:
+                write_json(status, {"state": "no_optimizer_update", "metrics": metrics})
+                return
+
+            reference = root / "independent"
+            independent_config = seed(source, reference, capture=False)
+            independent_group = reference / "group-0002"
+            freeze(live_group, independent_group, metrics)
+            write_json(status, {"state": "running_independent"})
+            control = timed(root, "independent", independent_config)
+            baseline = read(source / "group-0002/metrics.json")
+            control_metrics = read(independent_group / "metrics.json")
+            result = verify(metrics, control_metrics, baseline, live_group, independent_group)
+            if any(digest(REPOSITORY / name) != checksum for name, checksum in code.items()):
+                raise ValueError("Trainer source changed during the pilot")
+            if any(
+                digest(source / "group-0001" / name) != checksum
+                for name, checksum in protected.items()
+            ):
+                raise ValueError("The starting checkpoint changed during the pilot")
+            report = result | {
+                "model_revision": config["revision"],
+                "live_group": str(live_group.relative_to(REPOSITORY)),
+                "rollouts": len(metrics["turns"]),
+                "scored_turns_per_rollout": metrics["turns"],
+                "completion_tokens": metrics["sampled_tokens"],
+                "live_group_seconds": metrics["group_seconds"],
+                "live_collection_seconds": metrics["collection_seconds"],
+                "live_optimization_seconds": metrics["optimization_seconds"],
+                "independent_optimization_seconds": control_metrics["optimization_seconds"],
+                "previous_live_group_seconds": baseline["group_seconds"],
+                "peak_process_gib": live["peak_process_gib"],
+                "independent_peak_process_gib": control["peak_process_gib"],
+                "checkpoint_sha256": {name: digest(live_group / name) for name in CHECKPOINT_FILES},
+            }
+            write_json(root / "result.json", report)
+            if report["passed"]:
+                # Publish the receipt atomically. The bounded launcher uses it
+                # for fresh deterministic sessions and reads saved flags on resume.
+                write_json(DECODE_CAPTURE_PILOT, report)
+            write_json(status, {"state": "promoted" if report["passed"] else "failed_validation"})
+        except Exception as error:
+            write_json(status, {"state": "error", "reason": str(error)})
+            raise
+
+
+if __name__ == "__main__":
+    main()

@@ -1,23 +1,21 @@
 """LoRA and chat support for looped Inkling 2 Mini checkpoints."""
 
-import json
 from contextlib import contextmanager
 from functools import partial
 from math import isfinite
 
 import mlx.core as mx
 from mlx.nn.utils import checkpoint
-from mlx.utils import tree_unflatten
 from mlx_lm import load
-from mlx_lm.layers.moe import SwitchLinear
 from mlx_lm.models.inkling2 import layers
-from mlx_lm.utils import dequantize_model
 
+from . import inkling_runtime as runtime
 from .base import MLXPolicy
+from .inkling_capture import CaptureDirectory, CapturedTurn
 from .inkling_chat import parse_completion
-from .inkling_journal import JournaledTurn, JournalPrefill
+from .inkling_experts import expert_vjp
+from .inkling_journal import JournalPrefill
 from .inkling_score import CachedScoringDrift, CachedTurn, PromptPrefix, _CacheState
-from .inkling_shared_prompt import shared_prompt_gradients
 
 
 @contextmanager
@@ -116,39 +114,50 @@ class InklingPiPolicy(InklingPolicy):
     allow_legacy_adapter = False
     default_rank = 32
     lora_scale = 2.0
-    _journal_scoring = False
+    prefill_step_size = runtime.PREFILL
     _journal_prefill = None
+    _decode_capture = None
+
+    def __init__(self, model_path, revision, rank, seed):
+        runtime.validate_runtime(model_path, revision)
+        super().__init__(model_path, revision, rank, seed)
 
     @contextmanager
-    def journal_scoring(self, *, reuse_prefill=False):
-        previous, previous_prefill = self._journal_scoring, self._journal_prefill
-        self._journal_scoring = True
-        self._journal_prefill = JournalPrefill(self.prefill_step_size) if reuse_prefill else None
+    def decode_capture(self, path):
+        if self._decode_capture is not None:
+            raise RuntimeError("A capture group is already active")
+        self._decode_capture = CaptureDirectory(path)
         try:
-            yield
+            with self.reuse_prompt_prefill():
+                yield self._decode_capture
         finally:
-            self._journal_scoring = previous
-            self._journal_prefill = previous_prefill
+            self._decode_capture = None
+
+    @contextmanager
+    def scoring(self):
+        if self._decode_capture is None:
+            raise RuntimeError("Inkling Pi scoring requires the sampling group's decode capture")
+        self._journal_prefill = JournalPrefill(self.prefill_step_size)
+        try:
+            with expert_vjp():
+                yield
+        finally:
+            self._journal_prefill = None
 
     def cached_gradient(self, turn, advantage, block_size, max_logprob_drift):
-        if not self._journal_scoring:
-            return super().cached_gradient(turn, advantage, block_size, max_logprob_drift)
-        if block_size != 1:
-            raise ValueError("Inkling's cache journal requires one-token scoring")
-        scorer = JournaledTurn(self, turn, journal_prefill=self._journal_prefill)
-        loss, drift, grad = scorer.loss_and_grad(advantage, max_logprob_drift)
-        return loss, drift, grad, block_size, drift
-
-    def shared_prompt_gradient(self, turns, max_logprob_drift, *, checkpoint=None):
-        entries = [
-            (JournaledTurn(self, turn), advantage, weight) for turn, advantage, weight in turns
-        ]
-        initial = _CacheState.capture(self.model.make_cache())
-        flat, drift, chunks = shared_prompt_gradients(
-            entries, initial, self.prefill_step_size, max_logprob_drift, checkpoint=checkpoint
+        capture = self._decode_capture
+        if capture is None or self._journal_prefill is None or block_size != 1:
+            raise RuntimeError("Inkling Pi requires captured one-token deterministic scoring")
+        scorer = CapturedTurn(
+            self,
+            turn,
+            capture=capture,
+            folder=capture.require(turn),
+            checkpoint_outputs=capture.checkpoints,
+            journal_prefill=self._journal_prefill,
         )
-        parameters = entries[0][0].parameters
-        return tree_unflatten(list(zip(parameters, flat, strict=True))), drift, chunks
+        loss, drift, grad = scorer.loss_and_grad(advantage, max_logprob_drift)
+        return loss, drift, grad, 1, drift
 
     @contextmanager
     def reuse_prompt_prefill(self):
@@ -173,27 +182,31 @@ class InklingPiPolicy(InklingPolicy):
             if end % prefix.step_size == 0:
                 prefix.remember(prompt, end, _CacheState.capture(cache))
 
-        return self._sample(
-            prompt, limit, temperature, prefix_tokens=reused, prompt_cache=cache, on_prefill=remember
-        )
+        def generate(model=None):
+            options = {"sample_model": model} if model is not None else {}
+            return self._sample(
+                prompt,
+                limit,
+                temperature,
+                prefix_tokens=reused,
+                prompt_cache=cache,
+                on_prefill=remember,
+                **options,
+            )
+
+        capture = self._decode_capture
+        if capture is None:
+            return generate()
+        return capture.sample(self.model, len(prompt) - reused - 1, generate)
 
     @staticmethod
     def load_checkpoint(location):
-        with (location / "config.json").open(encoding="utf-8") as source:
-            config = json.load(source)
-        if (config.get("quantization_config") or {}).get("quant_method") != "modelopt":
-            return load(str(location))
-
-        model, tokenizer = load(str(location), lazy=True)
-        dequantize_model(model)
-        # The Transformers training loader materializes the native expert values as BF16.
-        for _, module in model.named_modules():
-            if isinstance(module, SwitchLinear):
-                module.weight = module.weight.astype(mx.bfloat16)
-                mx.eval(module.weight)
-        mx.eval(model.parameters())
-        mx.clear_cache()
-        return model, tokenizer
+        if (
+            location.name != runtime.REVISION
+            or runtime.file_digest(location / "config.json") != runtime.CONFIG_SHA256
+        ):
+            raise ValueError("Expected the pinned affine 4-bit Inkling snapshot and configuration")
+        return load(str(location))
 
     def configure_model(self) -> tuple[str, ...]:
         language_model = self._language_model()
