@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "method": "full_model_frozen_rollout_replay",
+  "passed": true,
+  "tested_commit": "22cee857536d0c78b87febe173ef8e927aadb86b",
+  "tested_tree": "9b009d9ac7c95d3d62292077fb3a438ed36e0321",
+  "started_utc": "2026-12-11T21:38:05.461162+00:00",
+  "finished_utc": "2026-12-12T00:24:05.956644+00:00",
+  "hardware": {
+    "chip": "Apple M4 Max",
+    "unified_memory_gib": 128
+  },
+  "scorer": {
+    "implementation": "inkling-pi.decode-capture",
+    "version": 2,
+    "journal_version": 4,
+    "model": "mlx-community/Inkling-2-Mini-4bit",
+    "revision": "9c0e2960609ba7cb40daf92c6f7bf8ed56e1dd62",
+    "model_config_sha256": "df541505558c5dcc6b1268129b015a016850a42cda7bfb8739ec58420df9238f",
+    "runtime": {
+      "mlx": "0.32.4",
+      "mlx-metal": "0.32.4",
+      "mlx-lm": "0.32.3.dev30+gde9a97b30",
+      "transformers": "5.24.1",
+      "tokenizers": "0.23.3",
+      "numpy": "2.5.5",
+      "safetensors": "0.8.0"
+    },
+    "mlx_lm_revision": "de9a97b3080b56a8f8de5846c0562c7a84ffba85",
+    "prefill_tokens": 2048,
+    "decode_tokens": 1,
+    "metal_cache_limit": 4294967296,
+    "prompt_checkpoint_capacity": 8589934592,
+    "optimizer": "AdamW(bias_correction=True,weight_decay=0,betas=(0.9,0.999),eps=1e-8)",
+    "max_gradient_norm": 1.0,
+    "max_token_score_drift": 0.0,
+    "device": "metal",
+    "expert_reduction": "fixed-fanout-fp32",
+    "inkling_kernels": false,
+    "lora_scale": 2.0
+  },
+  "execution_runtime": {
+    "gpu": "Apple M4 Max",
+    "architecture": "applegpu_g16s",
+    "macos": "26.6.2",
+    "python": "3.12.15"
+  },
+  "inputs_manifest": "live-decode-inputs.json",
+  "historical_live_reference": "live-decode-pilot.json",
+  "task": "tasksmith-74f059424102",
+  "rollouts": 2,
+  "scored_turns_per_rollout": [
+    13,
+    24
+  ],
+  "completion_tokens": 13436,
+  "optimizer_step": {
+    "start": 1,
+    "end": 2
+  },
+  "adamw_state_comparison": "Serialized optimizer slots and step. Both containers also include the supplied archived post-collection sampling key.",
+  "scoring": {
+    "loss": 3.5388358909926865e-15,
+    "gradient_norm": 1.4849317073822021,
+    "max_adapter_delta": 2.0027107893838547e-05,
+    "rewards": [
+      1.0432855224609376,
+      0.9990443929036459
+    ],
+    "advantages": [
+      0.7048536434569251,
+      -0.7048536434569322
+    ],
+    "projections_updated": 96,
+    "max_logprob_drift_nats": 0.0,
+    "exact_sampler_logprobs": true,
+    "exact_forward_scores_from_reconstructed_cache": true,
+    "exact_independent_forward_logprobs": true,
+    "covered_turns": 37,
+    "covered_tokens": 13436,
+    "prompt_checkpoint_hits": 136,
+    "weighted_fp32_gradient_tensors": 192
+  },
+  "byte_identical_between_arms": {
+    "weighted-gradients.safetensors": "bb70e241a695fe849e6ce220bbe0e3da8ad9d4e8e030c149ba903c9fff4a0aea",
+    "adapter/adapters.safetensors": "e3cbe5921c4f872c7e9192497b4671afb9279627a86dfd00564bf84d488f51d8",
+    "training.safetensors": "b82438be08364ad8f181215ba012b96e311bf547b3f4c0882c6dd2e039459561"
+  },
+  "byte_identical_to_historical_checkpoint": {
+    "training.safetensors": "b82438be08364ad8f181215ba012b96e311bf547b3f4c0882c6dd2e039459561",
+    "adapter/adapters.safetensors": "e3cbe5921c4f872c7e9192497b4671afb9279627a86dfd00564bf84d488f51d8"
+  },
+  "timing_scope": "Frozen inputs, model load, optimizer step and verification through process exit. Capture includes forced token generation and an additional score audit at every rewound cache.",
+  "arms": {
+    "capture": {
+      "wall_seconds": 4783.111,
+      "peak_process_footprint_bytes": 63067078256
+    },
+    "independent": {
+      "wall_seconds": 5176.978,
+      "peak_process_footprint_bytes": 56769007416
+    }
+  },
+  "first_turn_diagnostic": {
+    "compared_tokens": 63,
+    "ordinary_forward_mismatches_to_archive": 0,
+    "vjp_primal_mismatches_to_archive": 20,
+    "max_vjp_primal_difference_to_archive_nats": 0.13770580291748047,
+    "vjp_primal_mismatches_between_arms": 0
+  }
+}

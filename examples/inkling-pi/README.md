@@ -12,6 +12,8 @@ The earlier **89m 03s** was a measured live group with 13,851 tokens. Replaying 
 
 The **49m 53s** historical pilot is numerically invalid. Its first live update differed from independent replay by 13.08% relative L2. Fixed-order expert reductions addressed a separate source of variability. Even with those reductions, merging prompt cotangents before a BF16 pullback changed the long-context weighted gradient by 0.6984% and the first AdamW update by 4.7805%. The predeclared limits were 0.5% and 2%. [Rejected pilot](../../results/inkling-pi/pilot.json)
 
+On December 11, the production implementation at `22cee85` replayed the same two archived rollouts on the full model. All 13,436 sampler, reconstructed-cache forward and independent replay scores matched exactly. The arms produced byte-identical files for all 192 pre-clipping weighted gradient tensors, LoRA weights and AdamW state. The latter two files also matched the December 4 checkpoint. Capture used 136 prompt checkpoint hits. The audited frozen processes took 79m 43s (58.74 GiB peak) for capture and 86m 17s (52.87 GiB) for independent replay. These durations include model loading and numerical checks. [Production frozen-replay receipt](../../results/inkling-pi/production-frozen-replay.json)
+
 ## Production scorer
 
 1. MLX-LM samples normally with the reference Inkling operations. The sampler reuses an identical full 2,048-token prompt prefix while weights are fixed. It records the cache change for each returned completion token and discards the final speculative lookahead. Stop tokens are included. Per-turn journals are keyed by the entire prompt, completion, behavior scores and temperature.
@@ -21,7 +23,7 @@ The **49m 53s** historical pilot is numerically invalid. Its first live update d
 
 The live pilot used the December 4 working tree of the adapter and the exact-replay research from lab commit `6f03b1f40b91bff693d44f1a3bc1900ee7838a09`. The pilot's source manifest identifies the actual capture writer, checkpoint-output reuse, deterministic experts, journal and scorer by SHA-256. The first live attempt exposed strided NumPy serialization. The accepted v2 writer copied contiguous bytes. Production retains that representation and adds journal version 4 with content hashes and the sampler log probabilities. Subsequent rematerialization, expert-activation and synchronization experiments are outside this scorer. [Pilot source and saved-input digests](../../results/inkling-pi/live-decode-inputs.json) · [Archived supervisor source](../../results/inkling-pi/live-pilot-supervisor.py.txt)
 
-Long prompt pullbacks, one-token completion pullbacks and cache restoration dominate the historical profile. The 15 long prompts and two longest completions accounted for 70.7% of the combined saved-replay backward/restore time. Production adds integrity checks. Its full-model timing and parity require a new run of the validation below. [Saved-replay evidence](../../results/inkling-pi/exact-replay-benchmark.json)
+Long prompt pullbacks, one-token completion pullbacks and cache restoration dominate the historical profile. The 15 long prompts and two longest completions accounted for 70.7% of the combined saved-replay backward/restore time. The December 11 capture diagnostic includes an additional forward score check at each reconstructed token. [Saved-replay evidence](../../results/inkling-pi/exact-replay-benchmark.json)
 
 ## Install and run
 
@@ -66,7 +68,7 @@ The lightweight suite uses synthetic weights, real MLX-LM looped decoder layers,
 uv run --no-sync python -m pytest -q
 ```
 
-On the original Mac the archive below holds the December 4 live run. The audit only reads hashes, receipts and frozen traces. Each model replay needs a fresh output, the pinned snapshot and a memory preflight. Run the arms sequentially. The historic reference optimizer took about 86 minutes and peaked at 52.84 GiB. Allow at least the live pilot headroom and journal storage for capture.
+On the original Mac the archive below holds the December 4 live run. The audit only reads hashes, receipts and frozen traces. Each model replay needs a fresh output, the pinned snapshot and a memory preflight. Run the arms sequentially. The historic reference optimizer took about 86 minutes and peaked at 52.84 GiB. For the audited capture replay, budget its measured 58.74 GiB process peak plus macOS headroom and journal storage.
 
 ```sh
 archive=runs/inkling-live-capture-pilot-20261204-v2/live
